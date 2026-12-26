@@ -1,0 +1,95 @@
+/* Keep directional presses inside the playfield, clear of the system's gesture band. */
+#game,#game *{
+ -webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;
+ -webkit-user-drag:none;-webkit-tap-highlight-color:transparent;touch-action:none;
+}
+#game .box{touch-action:pan-x pan-y}
+#game .box button,#game button *{touch-action:none}
+#game button>*{pointer-events:none}
+#game button::selection,#game ::selection{background:transparent;color:inherit}
+#game{--sideSpace:clamp(30px,calc(5.1 * var(--v)),65px);--bottomSpace:clamp(18px,calc(5.8 * var(--u)),36px)}
+#game.narrow{--sideSpace:24px;--bottomSpace:16px}
+#game #controls{left:max(var(--padL),var(--sideSpace));right:max(var(--padR),var(--sideSpace));bottom:max(var(--bt),var(--bottomSpace))}
+#game #driftMeter{right:max(var(--padR),var(--sideSpace));bottom:calc(max(var(--bt),var(--bottomSpace)) + min(var(--pedal),clamp(52px,calc(18.6 * var(--u)),100px)) + 13px)}
+#game #hud .top{top:max(var(--top),12px);right:max(var(--padR),var(--sideSpace));left:max(var(--padL),var(--sideSpace))}
+#game #sprintStat{left:max(var(--padL),var(--sideSpace))}
+#game #draftStat,#game #glideStat,#game #ringStat{left:auto;right:max(var(--padR),var(--sideSpace))}
+/* High contrast on the snow courses as well as on the night stages. */
+#hud #bend{top:max(calc(15.6 * var(--u)),calc(var(--top) + var(--round) + 19px));gap:6px;padding:4px 11px 5px 8px;border-radius:9px;background:#0c112bef;color:#ffe379;font:850 italic clamp(13px,calc(3.7 * var(--u)),21px)/1.15 var(--sans);box-shadow:0 2px 7px #0c102843;text-shadow:none}
+#bend .icon{width:1.18em;height:1.18em;stroke-width:3.1}
+#hud #bend.sharp{color:#ffb790;box-shadow:inset 0 -2px #ff875b,0 2px 7px #0c102843}
+#bendDist{font-size:.93em;font-weight:750;color:#fff;min-width:3.05em;padding-left:7px;border-left:1px solid #caddff66;font-variant-numeric:tabular-nums}
+#hud #notice{top:max(calc(22.25 * var(--u)),calc(var(--top) + var(--round) + 51px));font-size:clamp(13px,calc(3.6 * var(--u)),21px)}
+#game.short #bend{font-size:12px;top:calc(var(--top) + var(--round) + 14px);padding:3px 9px;gap:4px}
+#game.short #notice{top:calc(var(--top) + var(--round) + 37px)}
+#hud.canDrift #controls [data-action=drift]:not(.pressed){color:#ffefac;outline:2px solid #ffe36e;outline-offset:2px;box-shadow:0 0 15px #ffb6368f,inset 0 0 12px #ffd33b6b}
+#hud.charged #controls [data-action=drift]{outline:2px solid #fff9df;outline-offset:2px;box-shadow:0 0 16px #ffb634be}
+#game #driftMeter{white-space:nowrap;text-shadow:0 1px 4px #080922;padding:5px 9px 7px;background:#0b122bd9;border-radius:8px;min-width:calc(1.35 * var(--pedal));pointer-events:none}
+#driftAngle{font:italic 900 1.2em var(--num);color:white;display:inline-block;min-width:2.2em;margin-right:.36em;text-align:left;font-variant-numeric:tabular-nums}
+#driftMeter>div{position:relative}
+#driftExtra{position:absolute;inset:0;background:linear-gradient(90deg,#14bed2,#9dfcfc);transform-origin:left;box-shadow:0 0 8px #4ee4ff}
+#hud.charged #driftLabel{color:#fff8bf}
+#hud.deepSlide #driftLabel{color:#88ffff}
+#hud.deepSlide #controls [data-action=drift]{color:#062b41;background:#7effff;outline-color:#bfffff;box-shadow:0 0 18px #4ffaffaf}
+#game.narrow #driftMeter,#game.square #driftMeter{min-width:0;font-size:11px;padding:4px 6px 6px;margin-right:calc(1.06 * var(--pedal))}
+#game.square #driftMeter{right:max(var(--padR),var(--sideSpace));margin-right:0;bottom:calc(max(var(--bt),var(--bottomSpace)) + var(--pedal) * 2 + 22px)}
+#pause{position:relative}
+.tapMode[aria-pressed=true] .icon{color:var(--gold)}
+#paused .tapMode{padding:0 10px;gap:5px;min-height:29px;color:#fff5bb;font:750 13px var(--sans);border-radius:10px;background:#b1d3fb19}
+#paused .tapMode .icon{width:16px;height:16px}
+#game #paused .kicker{gap:10px;margin-bottom:4px}
+#game.short #paused .tapMode{font-size:12px;min-height:24px}
+#game #dock{gap:clamp(5px,calc(1.1 * var(--v)),12px)}
+#game #dock .dockItem{gap:.36em;padding-inline:clamp(7px,calc(1.35 * var(--v)),18px)}
+#game.narrow #dock .dockItem{padding-inline:6px}
+#game.narrow #dock .guard .icon,#game.narrow #dock #mapBook .icon{display:none}
+#game.square #dock{max-width:calc(49 * var(--v));flex-wrap:wrap;justify-content:flex-end}
+#game.square #dock .dockItem{font-size:clamp(11px,calc(1.65 * var(--v)),15px);min-height:36px}
+#game.square #dock .guard .icon{display:none}
+
+/* The visual stick is small. The left half accepts the same drag anywhere. */
+#game{--stick:min(calc(24 * var(--v)),clamp(92px,calc(34 * var(--u)),182px))}
+#game #controls{justify-content:flex-end}
+#stickPad{position:absolute;pointer-events:auto;left:calc(-1 * max(var(--padL),var(--sideSpace)));bottom:calc(-1 * max(var(--bt),var(--bottomSpace)));width:calc(50 * var(--v));height:calc(100 * var(--u));touch-action:none;cursor:grab}
+#stickPad:active{cursor:grabbing}
+#stickPad *{pointer-events:none}
+#joystick{position:absolute;bottom:max(var(--bt),var(--bottomSpace));left:max(calc(6.6 * var(--v)),var(--padL));width:var(--stick);height:var(--stick);border-radius:50%;box-shadow:0 5px 16px #070f2969,inset 0 0 14px #daeaff26;background:radial-gradient(circle,#09132670 36%,#0b1635ac 60%,#253858bb);color:#f8fbff;--ring:#86f7ff}
+.compass{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.3;stroke-linecap:round;stroke-linejoin:round}
+.compass .fwd{stroke:#89fcff}.compass .rev{stroke:#ffdbaf}
+#stickKnob{position:absolute;left:32.5%;top:32.5%;width:35%;height:35%;border:1.5px solid #f3f8ffc9;box-shadow:0 3px 6px #090e2299,inset 0 1px 4px #fff8;border-radius:50%;background:linear-gradient(155deg,#b1c3e0,#51668c 51%,#273557);display:grid;place-items:center;transition:transform 210ms cubic-bezier(.2,.65,.3,1)}
+#stickKnob i{height:68%;width:68%;border-radius:50%;background:linear-gradient(#19234555,#7289aa77);box-shadow:inset 0 1px 3px #151b36ad,0 1px 1px #ffffff61}
+#joystick.engaged{box-shadow:0 0 0 1px var(--ring),0 0 17px #64eeff35,inset 0 0 17px #8de9ff55}
+#joystick.engaged #stickKnob{transition:none;background:linear-gradient(160deg,#faffff,var(--ring) 62%,#396386);border-color:#fffe}
+#joystick[data-gear=R]{--ring:#ffae79}
+#hud #moveHint{position:absolute;top:calc(var(--top) + var(--round) + 11px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#e0ffff;font:750 clamp(12px,calc(3.25 * var(--u)),17px)/1.45 var(--sans);padding:4px 13px;background:#081535ce;border:1px solid #a8ffff47;border-radius:10px;letter-spacing:.035em}
+#hud #bend:has(#pace:not([hidden])){padding:3px 4px 3px 9px;gap:6px;box-shadow:0 2px 10px #06102066}
+#pace{display:inline-flex;align-items:baseline;gap:.32em;font-style:normal;padding:.28em .58em;border-radius:6px;color:#19182b;background:#ffda74;line-height:1}
+#paceTip{font-weight:850;font-size:.85em}
+#paceSpeed{font:italic 900 1.12em/1 var(--num);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+#pace small{font:800 .61em/1 var(--num)}
+#pace[data-level=brake]{background:#e63f39;color:white;box-shadow:inset 0 0 0 1px #ff9973}
+#pace[data-level=safe]{background:#72f3d8;color:#09282d}
+@media(max-width:570px){#pace small{display:none}#hud #bend:has(#pace:not([hidden])){gap:4px;font-size:12px}#pace{padding:.28em .42em}#hud #moveHint{left:calc(50% + 40px)}}
+#hud.reverse #speed{color:#ffc085}#hud.reverse #speed:before{content:'R';font-size:.58em;margin-right:.25em}
+#game.narrow #dock .tapMode .icon,#game.short #dock .tapMode .icon{display:none}
+#game #dock .tapMode{padding-inline:clamp(6px,calc(.9 * var(--v)),14px)}
+/* Keep the sector target inside the existing timing HUD row. */
+#trialTag .trial-label{font-size:.84em}
+#trialTag .splitLive{display:inline-flex;align-items:center;justify-content:center;min-height:1.8em;padding:0 .42em;border-radius:5px;background:#10152bd9;color:#fff;font:900 italic clamp(10px,calc(2.9 * var(--u)),14px)/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap}
+#trialTag .splitLive[data-state=ahead]{color:#9afaff;background:#102c37e8}
+#trialTag .splitLive[data-state=behind]{color:#ffb8a4;background:#342027e8}
+#trialTag .splitLive[data-state=fresh]{color:#fff0a7;background:#332b18e8}
+#game.narrow #trialTag .trial-label{display:none}
+#game.short #trialTag{gap:.24em;font-size:13px}
+#game.short #trialTag .splitLive{font-size:10px;padding:0 .32em}
+#sectorSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0 2px;padding-top:8px;border-top:1px solid #ffffff26}
+#sectorSummary[hidden]{display:none!important}
+.sectorCell{display:flex;min-width:0;flex-direction:column;align-items:center;gap:2px;padding:5px 3px;border-radius:7px;background:#ffffff0a;text-align:center;font-variant-numeric:tabular-nums}
+.sectorCell span{font-size:10px;font-weight:850;color:#cbd5f2;letter-spacing:.08em}
+.sectorCell b{font:bold italic 14px var(--num);white-space:nowrap}
+.sectorCell small{font-size:10px;font-weight:750;color:#ffdc65;white-space:nowrap}
+.sectorCell[data-record=true] small{color:#73f4ff}
+#game.short #sectorSummary{gap:3px;margin-top:7px;padding-top:6px}
+#game.short .sectorCell{padding:3px 1px}
+#game.short .sectorCell b{font-size:12px}
+#game.short .sectorCell small{font-size:9px}

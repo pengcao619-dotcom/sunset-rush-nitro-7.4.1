@@ -1,0 +1,50 @@
+{
+  "kind": "Node source CPU + real Three geometry submission counts; no GPU or device FPS",
+  "tiers": {
+    "fast": {
+      "ignitionTrianglesBefore": 234,
+      "ignitionTrianglesAfter": 106,
+      "steadyTrianglesBefore": 104,
+      "steadyTrianglesAfter": 56
+    },
+    "balanced": {
+      "ignitionTrianglesBefore": 234,
+      "ignitionTrianglesAfter": 154,
+      "steadyTrianglesBefore": 104,
+      "steadyTrianglesAfter": 72
+    },
+    "ultra": {
+      "ignitionTrianglesBefore": 234,
+      "ignitionTrianglesAfter": 234,
+      "steadyTrianglesBefore": 104,
+      "steadyTrianglesAfter": 104
+    },
+    "cinematic": {
+      "ignitionTrianglesBefore": 234,
+      "ignitionTrianglesAfter": 234,
+      "steadyTrianglesBefore": 104,
+      "steadyTrianglesAfter": 104
+    }
+  },
+  "cpu": {
+    "before": {
+      "updatesPerSample": 100000,
+      "medianMs": 12.166197896003723,
+      "minMs": 9.849740028381348,
+      "maxMs": 26.009114980697632
+    },
+    "after": {
+      "updatesPerSample": 100000,
+      "medianMs": 12.817552089691162,
+      "minMs": 11.59932291507721,
+      "maxMs": 34.72088599205017
+    }
+  },
+  "post": {
+    "sceneSamplesWithZeroMotionAndSharpenBefore": 6,
+    "sceneSamplesWithZeroMotionAndSharpenAfter": 5,
+    "explicitBlurArrayAllocationsPerFrameBefore": 1,
+    "explicitBlurArrayAllocationsPerFrameAfter": 0,
+    "note": "Source-level texture fetch count; GPU compilers may already common-subexpression-eliminate the old centre fetch."
+  }
+}

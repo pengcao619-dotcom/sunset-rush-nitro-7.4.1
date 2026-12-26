@@ -1,0 +1,87 @@
+/* Drift season — touch navigation uses landscape game dimensions even in a locked viewer. */
+#game{--logo:min(calc(40 * var(--v)),calc(73 * var(--u)),520px);--cta:min(calc(39 * var(--v)),calc(75 * var(--u)),410px)}
+#game #gridMenu{gap:clamp(10px,calc(3.9 * var(--u)),36px)}
+#selector{margin-top:0}
+#openMaps{flex-direction:column;min-height:44px}
+#selector .trackName{font-size:clamp(18px,calc(5 * var(--u)),30px)}
+.switcher,#tiers{display:flex;align-items:stretch;border:1px solid #d6ddff4a;border-radius:11px;background:#0e122dba;padding:3px;gap:3px}
+.switcher{width:var(--cta);min-width:188px;height:clamp(38px,calc(10.5 * var(--u)),55px)}
+.switcher button,#tiers button{flex:1;border-radius:8px;gap:5px;white-space:nowrap;color:#dcdef3;font-weight:740;font-size:clamp(12px,calc(3.5 * var(--u)),17px)}
+.switcher button[aria-pressed=true],#tiers button[aria-pressed=true]{color:#14152c;background:linear-gradient(110deg,#fdfdff,#cddafb);box-shadow:0 2px 7px #070b2099}
+.switcher .icon,#dock .icon{width:1.15em;height:1.15em}
+#dock{position:absolute;display:flex;gap:clamp(7px,calc(1.4 * var(--v)),16px);align-items:center;bottom:var(--bt);right:var(--padR)}
+.dockItem{white-space:nowrap;min-height:clamp(38px,calc(10 * var(--u)),50px);padding:0 clamp(11px,calc(1.6 * var(--v)),22px);background:#0b102bdc;border-radius:12px;border:1px solid #b5c4dc66;gap:.5em;font-size:clamp(12px,calc(3.35 * var(--u)),17px);font-weight:750;box-shadow:0 4px 14px #10143770}
+.guard[aria-pressed=true] .icon{color:var(--aqua)}.guard[aria-pressed=false]{color:#cccbdc}
+#mapBook{background:linear-gradient(125deg,#393855ed,#131732f5);border-color:#ffffff7a}
+#mapBook b{color:var(--gold);font:bold italic 1.22em var(--num)}
+#game.short #gridMenu{gap:clamp(5px,calc(2.6 * var(--u)),9px)}
+#game.short{--logo:min(calc(40 * var(--v)),calc(61 * var(--u)));--ctaH:clamp(36px,calc(12.8 * var(--u)),44px)}
+.short #selector{min-height:0}.short .trackBtn,.short #openMaps{height:42px;min-height:0}
+.short .switcher{height:36px}.narrow .dockItem{gap:4px;padding:0 7px;min-height:35px;font-size:11px}
+.narrow .switcher{min-width:174px}.narrow .switcher .icon{display:none}
+#game.narrow #selector .trackInfo{font-size:10px;gap:4px;letter-spacing:0}
+/* Full-screen course selection. One difficulty per sheet keeps every course tappable. */
+#game[data-state=maps] #overlay{background:radial-gradient(ellipse at 73% 6%,#252b55f7,#0c1128fa 53%,#0b0e22fd)}
+#catalog{width:min(100%,1120px);height:min(100%,760px);padding:0 clamp(6px,calc(1.8 * var(--v)),22px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;row-gap:clamp(6px,calc(2 * var(--u)),18px);pointer-events:auto}
+#catalog header,#catalog footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#catalog h2{margin:0;letter-spacing:.075em;font-size:clamp(19px,calc(5.3 * var(--u)),30px);font-style:italic;white-space:nowrap}
+#catalog h2:before{content:'';display:inline-block;width:.24em;height:.82em;background:var(--gold);transform:skew(-15deg);margin:0 .5em 0 4px;box-shadow:-5px 0 #ff8855}
+#tiers{height:clamp(35px,calc(10 * var(--u)),52px);width:min(calc(40 * var(--v)),400px);margin-right:auto;min-width:180px}
+#tiers button[aria-pressed=true]{background:linear-gradient(120deg,#ffeb8d,#ffc027)}
+#mapGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(124px,36vh,220px);align-content:start;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;gap:clamp(8px,calc(2.75 * var(--u)),20px)}
+.postcard{position:relative;isolation:isolate;overflow:hidden;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;gap:clamp(1px,calc(1.05 * var(--u)),10px);border-radius:clamp(12px,calc(3 * var(--u)),19px);background:#090d24;border:1px solid #ced9ff4a;text-shadow:0 2px 5px #080a2a;padding:0 clamp(13px,calc(2.25 * var(--v)),30px);color:white}
+.postcard img,.postcard:before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:54% 46%;pointer-events:none}
+.postcard:before{content:'';z-index:-1;background:linear-gradient(90deg,#060c23f2,#070a24a1 31%,transparent 65%),linear-gradient(0deg,#040822aa,transparent 40%)}
+.postcard[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-2px}
+.postcard[aria-pressed=true]:after{content:'已选';font-size:clamp(10px,calc(2.9 * var(--u)),14px);font-weight:850;letter-spacing:.12em;color:#1b1630;position:absolute;right:0;top:0;background:var(--gold);padding:.2em .75em .3em 1.1em;clip-path:polygon(13% 0,100% 0,100% 100%,0 100%);text-shadow:none}
+.postcard .stamp{color:var(--accent);font-size:clamp(10px,calc(3 * var(--u)),14px);font-weight:840;letter-spacing:.07em}
+.postcard strong{font-size:clamp(18px,calc(5.85 * var(--u)),36px);font-weight:950;line-height:1.23;letter-spacing:.08em}
+.postcard .where,.cardPB,#mapProgress{font-size:clamp(11px,calc(3.05 * var(--u)),16px);font-weight:660;font-variant-numeric:tabular-nums;color:#e0e6ff}
+.postcard .cardPB{margin-top:calc(1.3 * var(--u));font-size:clamp(10px,calc(2.85 * var(--u)),15px);color:#eff7ff}
+.routeLine{width:34%;position:absolute;bottom:8%;right:6%;color:var(--accent);filter:drop-shadow(0 1px 2px #070922)}
+#surprise{color:var(--gold);font-size:clamp(13px,calc(3.55 * var(--u)),17px);gap:.55em;min-height:clamp(34px,calc(9 * var(--u)),50px);padding:0 6px;font-weight:780}
+#surprise .icon{width:1.25em;height:1.25em}
+#mapMore{display:inline-flex;align-items:center;gap:.25em;color:var(--gold);font-size:clamp(10px,calc(2.85 * var(--u)),14px);font-weight:780;letter-spacing:.06em;white-space:nowrap;opacity:.92}
+#mapMore .icon{width:1.15em;height:1.15em;transform:rotate(90deg)}
+.short .postcard{gap:2px}.short .postcard .cardPB{margin-top:2px}.short .postcard .stamp{font-size:10px}.short #catalog{row-gap:5px}
+.narrow #catalog header{gap:8px}.narrow .postcard{padding-left:12px}.narrow #tiers{min-width:160px}
+/* Thumb controls — nitro above the drift button, brake just inside. */
+#controls .cluster:last-child{position:relative}
+#controls [data-action=drift]{color:#fff4bc;border-color:#ffce6f;background:linear-gradient(170deg,#a54a32df,#552650e6);box-shadow:inset 0 1px #ffea9144,0 3px 12px #14092199}
+#controls [data-action=drift] .icon{stroke-width:2.15;height:41%;width:41%}
+#controls [data-action=drift].pressed{background:#ffd062;border-color:#fff8c4;color:#28122d}
+#controls [data-action=nitro]{position:absolute;right:0;bottom:calc(100% + clamp(9px,calc(3.1 * var(--u)),20px));height:90%;width:calc(.92 * var(--pedal))}
+#controls .pedal{touch-action:none}
+#sprintStat,#draftStat,#glideStat,#ringStat,#driftMeter{position:absolute;font-weight:790;font-size:clamp(12px,calc(3.4 * var(--u)),17px);text-shadow:0 2px 4px #100e28}
+#sprintStat{top:calc(var(--top) + var(--round) + 8px);left:var(--padL);display:flex;align-items:center;gap:5px;font-style:italic;color:#fff6d3}
+#sprintStat .icon{width:1.2em;height:1.2em;color:var(--gold)}#sprintStat b{font:900 italic 1.25em var(--num)}
+#sprintStat #nearStat{margin-left:2px;color:#9ff2ff;font-size:.86em}
+#sprintStat #nearStat b{color:#d9fcff;font-size:1.05em}
+/* Flight and drafting readouts sit under the top bar on the right, clear of
+   the minimap and the left-side joystick. Each gets its own glass pill. */
+#draftStat,#glideStat,#ringStat{top:calc(var(--top) + var(--round) + 16px);right:var(--padR);left:auto;display:flex;align-items:center;gap:5px;padding:4px 11px 5px;border-radius:999px;font-weight:790;font-size:clamp(12px,calc(3.1 * var(--u)),16px);font-style:italic;backdrop-filter:blur(3px);text-shadow:0 1px 3px #080b1f}
+#draftStat{background:#071c30cc;border:1px solid #54dcff4d;color:#9beeff}
+#draftStat .icon{width:1.15em;height:1.15em;color:#54dcff}#draftStat b{font:900 italic 1.25em var(--num);color:#effcff}#draftStat small{font:bold italic .78em var(--num);color:#83d7ee;margin-left:1px}
+#glideStat{background:#24152ed6;border:1px solid #ffd66a66;color:#ffe7a3;box-shadow:0 0 18px #ffb13c2b}
+#glideStat .icon{width:1.15em;height:1.15em;color:#ffd66a}#glideStat b{font:900 italic 1.25em var(--num);color:#fff8dc}#glideStat small{font:bold italic .78em var(--num);color:#ffd98a;margin-left:1px}
+#glideLanding{display:flex;align-items:center;gap:5px;margin-left:3px;padding-left:8px;border-left:1px solid #ffd66a59;color:#ffd9a0}
+#ringStat{top:calc(var(--top) + var(--round) + 52px);background:#072831d6;border:1px solid #6ff3ff66;color:#a5f7ff;box-shadow:0 0 18px #2ceaff24}
+#ringStat .icon{width:1.15em;height:1.15em;color:#7df6ff}#ringStat b{font:900 italic 1.25em var(--num);color:#f0feff}#ringStat small{font:bold italic .78em var(--num);color:#8fe7f4;margin-left:1px}
+#ringNext{margin-left:4px;padding-left:7px;border-left:1px solid #6ff3ff55;color:#8fe7f4;font:800 italic .82em var(--num);letter-spacing:.02em;white-space:nowrap}
+#ringNext b{font:900 italic 1.12em var(--num);color:#f0feff}#ringNextDist{color:#d8fbff;font-weight:900;margin-left:2px}
+#fps{color:#9bf4ff;font:bold italic clamp(10px,calc(1.75 * var(--u)),14px) var(--num);white-space:nowrap;opacity:.9;text-shadow:0 1px 3px #0a1024}
+#prompt.launchNow{color:#fff6b5;text-shadow:0 0 12px #ffd54a,0 0 34px #ff8b2e,0 .045em #ff9643,0 .08em #822452;animation:launchPulse .24s ease-in-out infinite alternate}
+@keyframes launchPulse{from{filter:brightness(1)}to{filter:brightness(1.55) drop-shadow(0 0 12px #ffd54a)}}
+#driftMeter{position:absolute;right:var(--padR);bottom:calc(var(--bt) + min(var(--pedal),clamp(52px,calc(18.6 * var(--u)),100px)) + 13px);margin-right:calc(var(--pedal) * 1.11);display:none;text-align:right;color:#ffeb9a;min-width:calc(1.28 * var(--pedal))}
+.drifting #driftMeter{display:block}#driftMeter>div{height:7px;border:1px solid #fff6be88;background:#1f1838;margin-top:5px;transform:skewX(-15deg)}
+#driftFill{height:100%;background:linear-gradient(90deg,#ff842e,#fff58e);transform-origin:left;box-shadow:0 0 8px #ff9236}
+#trialTag{display:none;font-weight:900;font-size:clamp(15px,calc(4.1 * var(--u)),20px);align-items:center;color:var(--gold);gap:.2em;white-space:nowrap}
+.solo #trialTag{display:flex}.solo .rank,.solo #finishRank small{display:none}
+#game.solo #finishRank{font-family:var(--sans);font-size:clamp(25px,calc(8 * var(--u)),36px);letter-spacing:.1em;line-height:1.2}
+#paused .audioRow{gap:clamp(11px,calc(2 * var(--v)),22px)}#paused .soundText{font-size:13px;min-height:34px;gap:4px}
+#confirmExit{width:min(425px,95%)}#confirmExit p{color:#d8dbf6;font-size:14px;line-height:1.5}
+#confirmExit .row button{flex:1;width:auto;white-space:nowrap}
+#confirmExit #goExit{color:#ffa29c;background:#f5767217;border-radius:8px}
+#results .stat{line-height:1.9}#results .secondary,#paused .secondary{isolation:isolate}
+#game.short #results{padding:13px 18px}#game.short #results .stat{line-height:1.5}#game.short #again,#game.short #results .row{margin-top:10px}
+#game.short #paused .audioRow .soundText{min-height:26px}

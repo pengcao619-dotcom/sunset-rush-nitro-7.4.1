@@ -1,0 +1,14 @@
+{
+  "name": "sunset-rush-nitro-7.4.1-performance",
+  "version": "7.4.1",
+  "private": false,
+  "description": "A cinematic browser racing game with performance-focused Nitro effects.",
+  "license": "GPL-3.0-or-later",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node build-performance.cjs",
+    "test": "node --check build-performance.cjs && node continued-optimization-test.cjs && node nitro-performance-test.cjs && node post-test.cjs && node physics-test.cjs && node traffic-test.cjs && node details-test.cjs"
+  },
+  "dependencies": { "three": "0.169.0" },
+  "devDependencies": { "esbuild": "0.24.2" }
+}

@@ -1,0 +1,151 @@
+/* Single shared settings surface for the showroom and the pit stop. */
+.settingsLink,.utility,#settingsDone{height:var(--round);padding:0 1em;border:1px solid #a1b3e056;border-radius:12px;gap:.52em;font:800 clamp(14px,3.65vh,18px)/1 var(--sans);background:#111832de;box-shadow:inset 0 1px #ffffff0e;white-space:nowrap}
+.settingsLink .icon,.utility .icon,#settingsDone .icon{width:1.32em;height:1.32em}
+.settingsLink .icon{color:var(--gold)}
+#settingsOpen{border-color:#ffe69382;background:linear-gradient(120deg,#29243cf5,#10172bea);min-width:84px}
+#settingsOpenPause{margin:clamp(14px,3.5vh,23px) auto 0;width:94%;height:clamp(36px,10vh,48px);color:#fff3c4;border-color:#ffdb7a55;background:#fff2ba0e}
+#paused .row{margin-top:clamp(8px,2.7vh,18px)}
+#game:is([data-state=settings],[data-state=audioSettings],[data-state=driveSettings],[data-state=help]) #overlay{background:radial-gradient(ellipse at 72% 5%,#2a24547a,#080a1bc9 78%)}
+#game:is([data-state=settings],[data-state=audioSettings],[data-state=driveSettings],[data-state=help]) :is(#hud,#home){visibility:hidden}
+#game #settings,#game #audioSettings,#game #driveSettings{
+ --side:clamp(15px,2.8vw,30px);--space:clamp(8px,2.45vh,18px);--hit:clamp(37px,10.6vh,48px);
+ --label:clamp(14px,min(2.18vw,4.15vh),20px);--detail:clamp(11px,min(1.6vw,3.15vh),15px);
+ width:min(96vw,100%,940px);max-height:100%;padding:clamp(12px,3.6vh,26px) var(--side) clamp(14px,4.5vh,32px);text-align:left;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 0 0,#38316680,transparent 60%),linear-gradient(142deg,#1b2141f9,#0c142dfc 76%);border:1px solid #d5dcff40;
+ box-shadow:0 15px 65px #040619a1,inset 0 1px #ffffff15;border-radius:clamp(14px,5vh,25px);font-size:var(--label);scrollbar-width:thin;
+}
+.settingsHeader,.musicHeader{display:flex;align-items:center;gap:clamp(7px,1.2vw,16px);padding-bottom:var(--space);border-bottom:1px solid #afcafa2b;flex:none}
+#game :is(.settingsHeader,.musicHeader) h2{margin:0 auto 0 0;white-space:nowrap;font-size:clamp(21px,6.5vh,33px);line-height:1.2;display:flex;align-items:center;letter-spacing:.055em}
+.settingsHeader h2:before{content:'';width:.21em;height:.84em;background:var(--gold);box-shadow:-.27em 0 #ff8854;transform:skew(-14deg);margin:0 .48em 0 .36em}
+#game .utility,#settingsDone{height:var(--hit);font-size:clamp(13px,3.6vh,17px);border-radius:10px;padding:0 .95em}
+#game .utility{background:#a3bcff0e;color:#d5ddf6}
+#game #fullscreen{padding:0;width:var(--hit)}
+#settingsDone{color:#241a32;background:linear-gradient(165deg,#fff29c,#ffcd36 70%);border-color:#ffe88a;min-width:6.4em;box-shadow:0 2px #c17530;gap:.3em}
+.settingGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--side)*1.35);position:relative;margin-top:var(--space)}
+.settingGrid:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:#aec9ff26}
+.settingGroup{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto clamp(56px,15.9vh,88px) clamp(72px,19.8vh,104px) clamp(53px,15.5vh,84px);gap:clamp(6px,2vh,14px)}
+.settingGroup h3{display:flex;align-items:center;gap:.48em;font-size:.95em;letter-spacing:.08em;margin:0 0 .12em 2px;color:#9ff3f6;line-height:1.3}
+.settingGroup h3 .icon{width:1.27em;height:1.27em;color:#62e9ee}
+.optionRow,.toggleRow{width:100%;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:clamp(7px,1.16vw,15px);min-width:0}
+#settings .optionRow{border:1px solid #b3c6eb27;border-radius:clamp(10px,3.25vh,16px);padding:0 clamp(11px,1.8vw,19px);background:linear-gradient(112deg,#a2baff15,#afc7ff0a);color:#f5f7ff}
+#game #settings button:active{filter:brightness(1.25);transform:scale(.982)}
+.rowLabel{display:block;min-width:0;flex:1;font-weight:760;line-height:1.2;white-space:nowrap}
+.rowLabel small{display:block;margin-top:.4em;color:#b3c1df;line-height:1.3;font-size:var(--detail);font-weight:500;text-overflow:ellipsis;overflow:hidden}
+.toggleRow b{flex:none;font-size:var(--detail);color:#a6b3ce;font-weight:600;white-space:nowrap}
+.toggleRow i{flex:none;width:2.65em;height:1.48em;position:relative;border-radius:2em;background:#515d78;box-shadow:inset 0 1px 3px #09152d55}
+.toggleRow i:before{content:'';position:absolute;width:1.12em;height:1.12em;border-radius:100%;background:#f4f8ff;left:.18em;top:.18em;box-shadow:0 1px 3px #080f2666;transition:transform .14s ease}
+.toggleRow[aria-pressed=true] b{color:#80efe3}
+.toggleRow[aria-pressed=true] i{background:#49e2cd}
+.toggleRow[aria-pressed=true] i:before{transform:translateX(1.17em);background:#0b3344}
+.choices{display:flex;flex:none;gap:2px;padding:3px;border-radius:10px;background:#070e24b5;border:1px solid #9fc6ff2e}
+.choices button{min-width:clamp(50px,7.35vw,78px);min-height:calc(var(--hit) - 4px);font-size:.92em;font-weight:780;color:#afbbd8;border-radius:7px}
+.choices button[aria-pressed=true]{color:#112339;background:linear-gradient(#a9fff0,#58e5dc);box-shadow:0 1px 4px #06112666}
+#settings .subLink{background:linear-gradient(120deg,#ffcb521c,#f8ae4911);border-color:#ffce6d42}
+.subLink .icon{width:1.35em;height:1.35em;color:#ffde78}
+.subLink .icon:last-child{width:1.12em;height:1.12em;stroke-width:2.6}
+.subLink small{color:#d3c9c2}
+.musicControls{flex-direction:column;align-items:stretch;justify-content:center;gap:0}
+#musicToggle{min-height:calc(var(--hit) - 3px);flex:1.22}
+.volumeLine{display:flex;gap:9px;align-items:center;min-height:28px;flex:1;color:#b8cae6;padding:0 0 3px;transition:opacity .15s ease}
+.volumeLine .icon{height:1.07em;width:1.07em}
+#musicVolumeValue,#sfxVolumeValue{color:#ffdf70;font:bold italic .91em var(--num);text-align:right;width:2.95em}
+#musicVolume,#sfxVolume{width:0;min-width:36px;flex:1;margin:0;display:block;height:100%;accent-color:#ffda46;touch-action:none;cursor:ew-resize}
+#sfxVolume{accent-color:#59ebde}
+#sfxVolumeValue{color:#90f7e8}
+#effectsToggle{flex:1.15;min-height:24px}
+#settings .effectsControls .volumeLine{min-height:23px;padding:0 0 2px}
+#effectsToggle[aria-pressed=false]+.volumeLine{opacity:.6}
+#musicToggle[aria-pressed=false]+.volumeLine{opacity:.6}
+@media(max-height:344px){#settings #effectsToggle{min-height:21px}#settings .effectsControls .volumeLine{min-height:19px;padding:0}}
+#game :is(#guide,#settings,#audioSettings,#driveSettings) :is(button,.manual,.manual *,h2,h3,.rowLabel,.rowLabel small,.driveGrid *){touch-action:pan-y}
+.driveLinks{display:grid;grid-template-columns:.94fr 1.12fr;gap:8px;min-width:0}
+#settings .driveLinks .optionRow{gap:.46em;padding:0 .68em}
+.driveLinks .rowLabel small{font-size:clamp(10px,min(1.45vw,3vh),14px)}
+#driveSettings .musicHeader{justify-content:flex-start}
+#driveSettings .musicHeader h2{margin-left:clamp(5px,1.5vw,22px)}
+.driveGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space);margin-top:var(--space)}
+.driveGrid section{min-width:0;padding:clamp(8px,2.6vh,16px) clamp(10px,1.65vw,20px);border-radius:13px;border:1px solid #b3c6eb27;background:linear-gradient(112deg,#a2baff15,#afc7ff0a)}
+.driveGrid h3{display:flex;align-items:center;gap:.5em;font-size:inherit;line-height:1.18;margin:0 0 .44em;letter-spacing:.03em}
+.driveGrid h3 .icon{width:1.15em;height:1.15em;color:#76f2e4}
+.driveGrid .choices button{flex:1;min-width:0;min-height:clamp(30px,8.6vh,46px)}
+.driveGrid p{color:#c6d2ee;margin:.52em 0 0;line-height:1.4;font-size:var(--detail)}
+#weatherSection{grid-column:1/-1}
+#pref-weather{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#pref-weather button{min-width:0;padding:0 4px;white-space:nowrap}
+#game #driveSettings{width:min(96vw,100%,850px)}
+/* Seven paint swatches share one full-width strip. */
+#driveSettings .paintSection{grid-column:1/-1}
+#pref-paint{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#070e24a0}
+#pref-paint button{min-width:0;justify-content:flex-start;gap:.42em;padding:0 .66em;font-size:.9em}
+#pref-paint button:before{content:'';width:.95em;height:.95em;flex:none;border-radius:50%;background:var(--swatch,#fff);box-shadow:0 0 0 1px #ffffff70,inset 0 1px 2px #ffffff99}
+#pref-paint button[aria-pressed=true]:before{box-shadow:0 0 0 1.5px #0b3c49,0 0 0 2.5px #ffffffef,0 0 8px var(--swatch)}
+@media(max-width:760px){
+ #game #settings .driveLinks .optionRow{padding:0 8px;gap:4px}
+ .driveLinks .subLink .icon:first-child{display:none}
+ .driveGrid p{font-size:11px}
+}
+@media(max-width:545px){
+ #game #settings .driveLinks{gap:5px}
+ #game #settings .driveLinks .optionRow{padding:0 6px;justify-content:center}
+ .driveLinks .rowLabel small{display:none}.driveLinks .rowLabel{flex:0 0 auto}
+ .driveGrid section{padding:7px 9px}
+ #game #driveSettings{--label:13px;--side:9px}
+}
+@media(max-height:355px){
+ #game #driveSettings{--space:6px;padding-block:7px}
+ .driveGrid section{padding-block:6px}
+ .driveGrid h3{margin-bottom:4px;font-size:13px}
+ .driveGrid p{font-size:10px;line-height:1.24;margin-top:4px}
+ .driveGrid .choices button{min-height:29px;font-size:13px}
+}
+@media(max-height:275px){
+ .driveGrid p{display:none}
+}
+@media(max-width:418px){.driveGrid{grid-template-columns:1fr}}
+@media(max-width:418px){#pref-paint button{padding:0 .42em;gap:.3em}}
+
+#game[data-state=settings] #layoutToast{top:auto;bottom:calc(var(--sb) + 7px);font-size:13px;padding:6px 12px}
+#game #guide{width:min(735px,98%)}
+#game #guide .manual{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;font-size:clamp(12px,3.55vh,16px);line-height:1.55;margin:12px 0 20px}
+#game #guide .manual p{margin:0}
+#game #guide #ok{width:min(280px,60%);margin:auto}
+@media(max-width:690px){
+ #game #settings,#game #audioSettings,#game #driveSettings{--side:13px;--label:14px;--detail:11px;width:100%}
+ .settingGrid{column-gap:16px}
+ #settings .optionRow{padding:0 10px;gap:7px}
+ .choices button{min-width:44px}
+ #game #help .icon{display:none}
+ #game :is(.settingsHeader,.musicHeader) h2{font-size:20px}
+ #game #settingsDone,#game .utility{padding:0 .75em;min-width:0}
+ .toggleRow i{font-size:14px}
+ .toggleRow b{display:none}
+}
+@media(max-width:545px){
+ #game #settings{--label:13px;--detail:10px;--side:10px}
+ .settingGrid:before{display:none}.settingGrid{column-gap:10px}
+ .choices button{min-width:40px}.choices{padding:2px}
+ #settings .optionRow{padding:0 8px;gap:5px}
+ #skillHint{white-space:normal}
+ .rowLabel small{margin-top:.25em}
+ #game #settingsDone .icon{display:none}
+}
+@media(max-height:344px){
+ #game #settings,#game #audioSettings,#game #driveSettings{--hit:34px;--space:7px;padding-top:9px;padding-bottom:10px}
+ .settingGroup{grid-template-rows:auto 49px 64px 48px;gap:6px}
+ .settingGroup h3{font-size:13px;margin:0}
+ #game #settings .rowLabel small{margin-top:.23em}
+ #game #guide .manual{font-size:12px;line-height:1.4;gap:8px 15px;margin:8px 0 12px}
+ #game.short #paused{padding:9px 18px}#game.short #paused .row{margin-top:7px}#game.short #paused #settingsOpenPause{margin-top:11px}
+}
+@media(max-height:276px){
+ #game #settings{padding-block:6px;--space:5px;--hit:32px}
+ .settingGroup{grid-template-rows:auto 43px 58px 42px;gap:4px}
+ #musicToggle{min-height:28px}.volumeLine{min-height:25px;padding:0}
+ #game #settings .rowLabel small{line-height:1.15}
+}
+@media(max-width:418px){
+ .settingGrid{grid-template-columns:minmax(0,1fr);row-gap:15px}
+ #settings .toggleRow b{display:block}
+ #game .settingsHeader h2{font-size:17px}
+ #game #settingsDone,#game .utility{padding-inline:7px;font-size:12px}
+}

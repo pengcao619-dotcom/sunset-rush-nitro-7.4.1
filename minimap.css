@@ -1,0 +1,101 @@
+/* Load after layout.css. Every rule is limited to the new minimap element. */
+.rush-minimap {
+  position: absolute;
+  z-index: 2;
+  left: max(var(--padL, 12px), var(--sideSpace, 12px));
+  top: calc(var(--top, 12px) + var(--round, 42px) + 38px);
+  display: grid;
+  grid-template-rows: 12px auto 10px;
+  gap: 3px;
+  width: 132px;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #bfecff38;
+  border-radius: 10px;
+  color: #e9f4ff;
+  background: linear-gradient(145deg, #17243cce, #071222c4 65%, #101b31cb);
+  box-shadow: inset 0 1px #eefaff0d, 0 3px 13px #02081730;
+  font: 650 10px/1.2 var(--sans, system-ui, sans-serif);
+  text-shadow: none;
+  contain: layout paint style;
+  isolation: isolate;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.rush-minimap,
+.rush-minimap * {
+  pointer-events: none !important;
+}
+.rush-minimap::before {
+  position: absolute;
+  top: 0;
+  left: 11px;
+  width: 28px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: #72fff0;
+  content: '';
+}
+.rush-minimap__header,
+.rush-minimap__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.rush-minimap__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #f1f7ff;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .015em;
+}
+.rush-minimap__length {
+  flex: none;
+  color: #b4c6dc;
+  font: 700 9px/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.rush-minimap__canvas {
+  display: block;
+  width: 118px;
+  height: 97px;
+  border: 0;
+  border-radius: 4px;
+  background: #0711241f;
+}
+.rush-minimap__footer {
+  color: #b6c9e0;
+  font-size: 9px;
+  line-height: 10px;
+}
+.rush-minimap__mode::before {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #65fff0;
+  vertical-align: 1px;
+  content: '';
+}
+.rush-minimap__progress {
+  color: #7bfff2;
+  font: 800 10px/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.rush-minimap[hidden],
+.rush-minimap[data-suppressed=true],
+#game:not([data-state=ready]):not([data-state=run]) .rush-minimap,
+#game[data-graphics=lost] .rush-minimap {
+  display: none !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rush-minimap { background: #0e1b2ef2; }
+}

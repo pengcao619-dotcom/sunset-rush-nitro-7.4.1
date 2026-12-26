@@ -1,0 +1,114 @@
+/* --v and --u are 1% of the playable landscape width and height. */
+#game{
+ position:fixed;top:0;left:0;transform-origin:0 0;
+ --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+ --padL:max(calc(var(--sl) + 12px),calc(3.6 * var(--v)));
+ --padR:max(calc(var(--sr) + 12px),calc(3.6 * var(--v)));
+ --top:max(calc(var(--st) + 5px),clamp(8px,calc(2.8 * var(--u)),28px));
+ --bt:max(calc(var(--sb) + 5px),clamp(9px,calc(3.6 * var(--u)),36px));
+ --logo:min(calc(43 * var(--v)),calc(82 * var(--u)),550px);
+ --cta:min(calc(39 * var(--v)),calc(73 * var(--u)),450px);
+ --ctaH:clamp(42px,calc(12 * var(--u)),72px);
+ --round:clamp(38px,calc(10.4 * var(--u)),52px);
+ --pedal:clamp(48px,min(calc(10.6 * var(--v)),calc(20.3 * var(--u))),110px);
+}
+#wideOnly{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:13px;flex-direction:column;background:radial-gradient(ellipse at 50% 39%,#45264e,#12122b 62%,#0a0b20);text-align:center}
+#wideOnly .icon{width:80px;height:60px;color:var(--gold);margin-bottom:5px}
+#wideOnly strong{font-size:24px;font-weight:900;letter-spacing:.05em}
+#wideOnly span{color:#d6d7ed;font-size:14px}
+#wideStart{margin-top:10px;border-radius:12px;padding:12px 30px;font-weight:850;color:#241b2a;background:linear-gradient(#fff092,#ffc22a)}
+#fullscreen[aria-pressed=true] .expand,#fullscreen[aria-pressed=false] .shrink{display:none}
+.round{width:var(--round);height:var(--round);background:#0f102a9e}
+#game[data-state=home] #veil,#game[data-state=help] #veil{
+ background:linear-gradient(90deg,#08081ceb,#0b0a2177 39%,transparent 65%),linear-gradient(#06091f78,transparent 28%,transparent 72%,#080a1c80)
+}
+/* Keep the title and track picker together on the left of the showroom. */
+#gridMenu{
+ position:absolute;left:max(calc(26 * var(--v)),calc(var(--sl) + 7px + var(--logo) / 2));
+ width:var(--logo);transform:translateX(-50%);top:calc(var(--top) + var(--round));bottom:var(--bt);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:clamp(10px,calc(6 * var(--u)),54px)
+}
+#gridMenu>*{position:static;transform:none;flex:none}
+#selector{margin-top:calc(1.2 * var(--u));width:max(var(--cta),212px);min-width:max-content}
+.trackName{font-size:clamp(18px,calc(5.35 * var(--u)),32px)}
+.trackInfo{font-size:clamp(11px,calc(3.15 * var(--u)),16px);gap:.52em;margin-top:.22em}
+.trackBtn{width:clamp(35px,calc(5.2 * var(--v)),53px);height:48px;border-radius:14px}
+#launch .primary{font-size:clamp(18px,calc(5.5 * var(--u)),30px)}
+.hint{margin-top:clamp(12px,calc(3.2 * var(--u)),25px);font-size:clamp(10px,min(calc(1.72 * var(--v)),calc(3.15 * var(--u))),16px);color:#e6e3f2;text-shadow:0 1px 4px #05071f}
+/* Keep the road clear. Buttons stay within reach of the thumbs on either side. */
+#hud .top{gap:calc(4 * var(--v));align-items:center}
+#telemetry{max-width:min(calc(69 * var(--v)),720px);padding-top:0}
+.rank>div{font-size:clamp(29px,calc(8.75 * var(--u)),62px)}
+#clock{font-size:clamp(17px,calc(4.85 * var(--u)),26px)}
+#distance{font-size:clamp(13px,calc(3.45 * var(--u)),18px)}
+#dashboard{bottom:var(--bt);width:min(calc(23 * var(--v)),228px);min-width:0}
+#speed{font-size:clamp(26px,calc(8.35 * var(--u)),66px)}
+#controls{height:min(var(--pedal),clamp(52px,calc(18.6 * var(--u)),100px))}
+.cluster{gap:clamp(6px,calc(1.65 * var(--v)),18px)}
+.pedal{width:var(--pedal);border-radius:clamp(13px,calc(.255 * var(--pedal)),25px)}
+.pedal span{font-size:clamp(11px,calc(3 * var(--u)),16px)}
+#prompt{top:34%}
+#bend{top:max(17%,calc(var(--top) + var(--round) + 21px))}
+#notice{top:max(24%,calc(var(--top) + var(--round) + 50px))}
+#overlay{z-index:4;padding:max(8px,var(--st)) max(8px,var(--sr)) max(8px,var(--sb)) max(8px,var(--sl))}
+#game[data-state=pause] #prompt{visibility:hidden}
+/* Compact dialogs use the long edge, so the action buttons remain visible. */
+.compact .rank label{display:none}
+.compact .box{padding:15px 23px;border-radius:19px}
+.compact .box h2{font-size:23px;line-height:1.22;margin-bottom:11px}
+.compact .box .primary{height:44px;font-size:18px}
+.compact .kicker{font-size:11px;margin:0 0 5px}
+.compact .row{margin-top:13px;gap:8px}
+.compact .secondary{min-height:40px;font-size:14px}
+.compact .audioRow .soundText{margin-top:10px;min-height:32px}
+.compact #resumeLabel{margin:0 0 17px;font-size:13px}
+.compact #guide{width:min(650px,100%)}
+.compact .manual{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;font-size:clamp(12px,calc(3.55 * var(--u)),15px);line-height:1.56;margin:14px 0 20px}
+.compact .manual p{margin:0}
+.compact #ok{width:50%;margin:auto}
+.compact #results{width:min(584px,100%);display:grid;grid-template-columns: .84fr 1.16fr;align-items:center;gap:0 24px;padding:24px}
+.compact #results .kicker{grid-area:1/1;letter-spacing:.05em;font-size:13px}
+.compact #finishRank{grid-area:2/1;font-size:clamp(42px,calc(14 * var(--u)),62px)}
+.compact #resultTitle{grid-area:3/1;margin:4px 0 0}
+.compact #records{grid-area:1/2/4/3;margin:0}
+.compact #again{grid-area:4/1;margin-top:18px}
+.compact #results .row{grid-area:4/2;margin-top:18px}
+.compact .stat{font-size:13px;line-height:2.25}
+.compact .stat b{font-size:17px}
+.short #gridMenu{gap:calc(4.5 * var(--u))}
+.short .hint{display:none}
+.short #selector{margin-top:0}
+.short .round{--round:36px}
+.short #speed{font-size:clamp(21px,calc(8.35 * var(--u)),28px)}
+.short #bar{margin-top:1px}
+.short .manual{gap:8px 20px;margin:8px 0 13px;line-height:1.45}
+.short .box{padding:10px 18px}
+.short #paused h2,.short #guide h2{margin-bottom:6px;font-size:20px}
+.short .box .primary{height:40px}
+.short #resumeLabel{margin-bottom:10px}
+.short .audioRow .soundText{margin-top:5px}
+.short #bend{font-size:16px}
+.short #notice{font-size:14px}
+.short #bend:not([hidden])+#notice{left:67%}
+.short .progress{margin-top:5px}
+.narrow .best{gap:4px;letter-spacing:0;font-size:11px}
+.narrow .best b{font-size:14px}
+.narrow .top{gap:6px}
+.narrow .renderBadge b,.narrow .hint,.narrow .trackInfo .icon{display:none}
+.narrow .renderBadge{font-size:12px;margin:0}
+.narrow .trackInfo{letter-spacing:0;gap:4px;font-size:10px}
+.narrow #selector{width:max(var(--cta),180px)}
+.narrow .trackBtn{width:28px}
+.narrow #dashboard{width:24%;bottom:var(--bt)}
+.narrow #speed{font-size:25px}
+.narrow #dashboard small{font-size:10px}
+.narrow #results{gap:0 10px;padding:14px;grid-template-columns:.76fr 1.24fr}
+.narrow .stat{font-size:12px;gap:4px}
+.narrow .stat b{font-size:14px}
+.narrow .secondary{font-size:13px}
+.narrow .secondary svg,.narrow #again svg{display:none}
+.square #gridMenu{gap:calc(5 * var(--u))}
+.square .trackInfo{font-size:clamp(10px,calc(1.8 * var(--v)),15px)}
+.square .hint{display:none}

@@ -1,0 +1,312 @@
+/* 3.3.0 racing settings hub: sticky header/nav, one scroll surface, quick tunes. */
+#game #settings{
+ display:flex;flex-direction:column;overflow:hidden;
+ width:min(96vw,100%,980px);max-height:100%;
+ padding:clamp(9px,2.8vh,19px) var(--side) clamp(9px,2.9vh,18px);
+}
+#game #settings .settingsHeader{
+ gap:clamp(6px,1vw,11px);align-items:center;
+ padding-bottom:clamp(6px,1.8vh,11px);
+}
+#game #settings .settingsHeading{flex:1;min-width:0;text-align:left}
+#game #settings .settingsHeading h2{
+ margin:0;font-size:clamp(19px,5.4vh,30px);line-height:1.06;letter-spacing:.045em;
+}
+#game #settings .settingsHeading h2:before{
+ width:.2em;height:.78em;margin:0 .46em 0 .12em;box-shadow:-.24em 0 #ff8854;
+}
+.settingsSub{
+ display:flex;align-items:center;gap:6px;min-width:0;margin:clamp(2px,.7vh,4px) 0 0 .42em;
+ color:#8fafd3;font:700 clamp(8px,2.2vh,10px)/1.2 var(--num);letter-spacing:.14em;white-space:nowrap;
+}
+.settingsSub>i{
+ flex:none;width:5px;height:5px;border-radius:50%;background:#5cf3df;
+ box-shadow:0 0 8px #5cf3dfcc;
+}
+.settingsSub b{flex:none;color:#ffdc73;font-weight:800}
+#game #settings .settingsHeader .utility,
+#game #settings .settingsHeader #settingsDone{height:clamp(30px,8.4vh,42px)}
+
+.settingsNav{
+ flex:none;display:flex;align-items:center;gap:clamp(3px,.7vw,7px);
+ min-width:0;margin-top:clamp(4px,1.1vh,8px);padding:2px 0 clamp(5px,1.5vh,8px);
+ border-bottom:1px solid #afcafa22;overflow:hidden;
+}
+.settingsNav button{
+ flex:none;height:clamp(26px,7.4vh,34px);padding:0 clamp(8px,1.55vw,17px);
+ border:1px solid transparent;border-radius:9px;
+ color:#9baac9;background:transparent;
+ font:800 clamp(11px,3.1vh,14px)/1 var(--sans);letter-spacing:.05em;white-space:nowrap;
+}
+.settingsNav button.active{
+ color:#241c29;border-color:#fff0a2;
+ background:linear-gradient(180deg,#ffec98,#ffc83d);
+ box-shadow:0 3px 13px #ffc83d2e;
+}
+.settingsNav .navHint{
+ flex:none;margin-left:auto;padding:0 3px 0 10px;
+ color:#85a8cd;font:650 clamp(8px,2.15vh,10px)/1.2 var(--sans);letter-spacing:.04em;white-space:nowrap;
+}
+
+.settingsScroll{
+ flex:1 1 auto;min-height:0;margin-top:clamp(5px,1.6vh,9px);
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ touch-action:pan-y;-webkit-overflow-scrolling:touch;
+ padding:1px 7px 12px 1px;
+ scrollbar-width:thin;scrollbar-color:#4ce7dd99 transparent;
+}
+.settingsScroll::-webkit-scrollbar{width:5px}
+.settingsScroll::-webkit-scrollbar-track{background:#ffffff0a;border-radius:99px}
+.settingsScroll::-webkit-scrollbar-thumb{background:#4ce7dd99;border-radius:99px}
+#game #settingsScroll.scrollable:not(.atEnd){-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+.settingsContent{display:flex;flex-direction:column;gap:clamp(6px,1.8vh,9px);min-width:0}
+
+.tuneHero{
+ position:relative;min-width:0;overflow:hidden;text-align:left;
+ padding:clamp(7px,2vh,11px) clamp(8px,1.3vw,12px) clamp(8px,2.2vh,12px);
+ border:1px solid #ffd96a35;border-radius:15px;
+ background:radial-gradient(120% 180% at 0 0,#ffcf5c1e,transparent 56%),linear-gradient(135deg,#192547eb,#11182fdc);
+ box-shadow:inset 0 1px #ffffff12;
+}
+.tuneHero:after{
+ content:'';position:absolute;right:-35px;top:-55px;width:140px;height:140px;border-radius:50%;
+ background:radial-gradient(#ffd75a30,transparent 68%);pointer-events:none;
+}
+.tuneHead{
+ position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;
+ gap:8px;margin-bottom:clamp(5px,1.4vh,8px);
+}
+.eyebrow{
+ display:block;margin-bottom:1px;color:#7bdfe9;
+ font:750 clamp(7px,1.9vh,9px)/1.1 var(--num);letter-spacing:.17em;
+}
+.tuneHead h3,.sectionHead h3{
+ margin:0;color:#fff;font-weight:900;line-height:1.15;letter-spacing:.04em;
+}
+.tuneHead h3{font-size:clamp(14px,3.7vh,18px)}
+.tuneMatch{
+ display:inline-block;margin-left:.62em;padding:2px 7px;border-radius:99px;
+ border:1px solid #ffd96a4d;background:#ffd96a16;color:#ffe18a;
+ font:800 clamp(8px,2.1vh,10px)/1.25 var(--sans);font-style:normal;letter-spacing:.04em;
+ vertical-align:.14em;white-space:nowrap;
+}
+.tuneMatch.custom{border-color:#ffffff24;background:#ffffff0d;color:#b7c7e5}
+.sectionHead h3{font-size:clamp(13px,3.45vh,17px)}
+.tuneHead p{
+ margin:0;color:#aab8d7;text-align:right;line-height:1.25;
+ font-size:clamp(9px,2.45vh,11.5px);
+}
+.presetRow{
+ position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:clamp(4px,.9vw,8px);
+}
+.presetCard{
+ position:relative;min-width:0;min-height:clamp(44px,6.4em,64px);overflow:hidden;
+ display:flex;align-items:center;justify-content:flex-start;gap:clamp(5px,.9vw,8px);
+ padding:0 clamp(5px,1vw,10px);text-align:left;color:#eef3ff;
+ border:1px solid #a9c8ff24;border-radius:12px;
+ background:linear-gradient(130deg,#b7d1ff10,#ffffff04);
+}
+.presetCard .presetIcon{
+ flex:none;width:clamp(23px,6.7vh,32px);height:clamp(23px,6.7vh,32px);
+ display:grid;place-items:center;border-radius:9px;
+ color:#80eef2;border:1px solid #7bebef30;background:#66ecff14;
+}
+.presetCard .presetIcon .icon{flex:none;width:clamp(13px,4.3vh,20px);height:clamp(13px,4.3vh,20px)}
+.presetText{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.presetTitle{display:flex;align-items:center;gap:4px;min-width:0}
+.presetText strong{
+ color:inherit;font-size:clamp(12px,3.4vh,15px);font-weight:850;font-style:italic;
+ line-height:1.1;letter-spacing:.05em;white-space:nowrap;
+}
+.presetText small{
+ display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ color:#a7b4d2;font-size:clamp(8px,2.3vh,10.5px);line-height:1.2;
+}
+.presetRec{
+ flex:none;padding:2px 4px;border-radius:4px;background:#ffca4524;color:#ffdf87;
+ font:800 8px/1 var(--sans);font-style:normal;letter-spacing:.02em;
+}
+.presetMark{
+ position:absolute;top:6px;right:6px;display:none;width:7px;height:7px;border-radius:50%;
+ background:#292136;box-shadow:0 0 0 2px #ffffff66;
+}
+.presetCard[aria-pressed=true]{
+ color:#251e2c;border-color:#fff2aa;
+ background:linear-gradient(132deg,#fff393,#ffc534);
+ box-shadow:0 5px 18px #ffca3a30,inset 0 1px #fff7;
+}
+.presetCard[aria-pressed=true] .presetIcon{color:#2b2338;border-color:#2b233832;background:#2b233812}
+.presetCard[aria-pressed=true] .presetText small{color:#443726}
+.presetCard[aria-pressed=true] .presetRec{color:#ffe27a;background:#2b2338}
+.presetCard[aria-pressed=true] .presetMark{display:block}
+
+#game #settings .settingGroup{
+ display:flex;flex-direction:column;gap:clamp(6px,1.7vh,9px);
+ grid-template-rows:none;min-width:0;text-align:left;
+ padding:clamp(8px,2.2vh,13px) clamp(9px,1.45vw,14px) clamp(9px,2.3vh,14px);
+ border:1px solid #b3c6eb22;border-radius:15px;
+ background:linear-gradient(135deg,#ffffff0d,#ffffff05);
+}
+#game #settings .settingGroup>*{min-width:0}
+.sectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.sectionHead>div{min-width:0}
+.sectionHead .eyebrow{color:#8faed7;margin-bottom:1px}
+.sectionTag{
+ flex:none;max-width:47%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ padding:3px 8px;border:1px solid #b6d6ff22;border-radius:99px;background:#ffffff0a;
+ color:#b3c4e2;font-size:clamp(8px,2.35vh,11px);font-weight:650;letter-spacing:.03em;
+}
+
+#game #settings .optionRow{
+ min-height:clamp(38px,10.6vh,52px);height:auto;
+ gap:clamp(7px,1.1vw,11px);padding:6px clamp(9px,1.35vw,14px);
+ border:1px solid #b3c6eb22;border-radius:12px;
+ background:linear-gradient(112deg,#a2baff11,#afc7ff08);
+ color:#f5f7ff;
+}
+#game #settings .rowLabel{
+ font-size:clamp(12px,3.35vh,15.5px);font-weight:800;line-height:1.2;white-space:normal;
+}
+#game #settings .rowLabel small{
+ margin-top:3px;color:#aebbd8;font-size:clamp(9px,2.5vh,11.5px);
+ line-height:1.25;white-space:nowrap;
+}
+#game #settings .toggleRow{flex:1;padding:4px 0;background:transparent;border:0}
+#game #settings .toggleRow b{display:block;font-size:clamp(9px,2.5vh,11.5px)}
+#game #settings .driveLinks{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(5px,.9vw,8px)}
+#game #settings .driveLinks .optionRow{gap:.5em;padding:0 clamp(7px,1.15vw,12px)}
+#game #settings .driveLinks .icon:first-child{color:#ffdf79}
+#game #settings .driveLinks .rowLabel small{font-size:clamp(8.5px,2.25vh,10.5px)}
+#game #settings .subLink{
+ border-color:#ffce6d3d;
+ background:linear-gradient(120deg,#ffcb521c,#f8ae490d);
+}
+#game #settings .summaryTile{
+ position:relative;min-width:0;min-height:clamp(44px,12vh,58px);
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
+ padding:5px clamp(7px,1.15vw,11px);text-align:left;color:#fff;
+ border:1px solid #b3c6eb22;border-radius:11px;
+ background:linear-gradient(130deg,#7ad9ff12,#ffffff05);
+}
+.summaryGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,.9vw,8px)}
+.summaryTile small{color:#95a9cb;font-size:clamp(8px,2.25vh,10.5px);line-height:1.2;letter-spacing:.04em}
+.summaryTile b{
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ color:#a6f8fc;font-size:clamp(12px,3.35vh,16px);font-weight:850;line-height:1.15;
+}
+#game #settings .summaryTile span{
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ color:#aebbd8;font-size:clamp(8px,2.15vh,10px);line-height:1.2;
+}
+#game #settings .summaryTile .tileArrow{
+ position:absolute;right:7px;top:5px;max-width:none;overflow:visible;
+ color:#ffdb70;font:800 14px/1 var(--num);opacity:.9;
+}
+
+#game #settings .resetRow b{
+ flex:none;display:inline-flex;align-items:center;justify-content:center;
+ min-width:3.6em;min-height:clamp(24px,7vh,30px);padding:3px 10px;border-radius:9px;border:1px solid #ffcf6a3d;
+ background:#ffcf6a14;color:#ffda80;font-size:clamp(11px,2.95vh,13px);font-weight:800;
+ letter-spacing:.04em;white-space:nowrap;
+}
+#game #settings .resetRow.armed{
+ border-color:#ff8b7359;background:linear-gradient(120deg,#ff7a641c,#ffffff05);
+}
+#game #settings .resetRow.armed b{background:#d95643;border-color:#ff9d8c;color:#fff}
+.aboutCard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.9vw,8px)}
+.aboutCard div{
+ min-width:0;padding:6px 8px;border-radius:10px;border:1px solid #b3c6eb1b;background:#ffffff05;
+}
+.aboutCard small{display:block;margin-bottom:1px;color:#8ea5c9;font-size:clamp(8px,2.1vh,9.5px);letter-spacing:.05em}
+.aboutCard b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e6ecfb;font-size:clamp(9.5px,2.55vh,11.5px);font-weight:750}
+
+@keyframes prefFocus{
+ 0%{box-shadow:0 0 0 0 #ffd75a00;border-color:#b3c6eb27}
+ 16%{box-shadow:0 0 0 2px #ffd75acc,0 0 22px #ffd75a44;border-color:#ffe28a}
+ 100%{box-shadow:0 0 0 0 #ffd75a00;border-color:#b3c6eb27}
+}
+.driveGrid section.focusPulse{animation:prefFocus 1.7s ease-out}
+@media(prefers-reduced-motion:reduce){
+ .driveGrid section.focusPulse{animation:none;border-color:#ffe28a;box-shadow:0 0 0 2px #ffd75acc}
+}
+
+#settingsToast{
+ position:absolute;left:50%;bottom:calc(var(--sb,0px) + 12px);transform:translateX(-50%);
+ z-index:8;max-width:90%;width:max-content;pointer-events:none;
+ padding:7px 14px;border:1px solid #84eddd65;border-radius:12px;
+ background:#10233af5;color:#bbffec;font-size:13px;font-weight:740;
+ box-shadow:0 4px 15px #050b2599;
+}
+
+/* A swipe can start on any wrapper, not only on its buttons. The old
+   `#game * { touch-action:none }` rule silently blocked every list. */
+#game :is(#guide,#settings,#audioSettings,#driveSettings),
+#game :is(#guide,#settings,#audioSettings,#driveSettings) *{touch-action:pan-y}
+#game #settings .settingsScroll{touch-action:pan-y}
+#game :is(#settings,#audioSettings,#driveSettings,#guide){
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+}
+#game :is(#guide,#settings,#audioSettings,#driveSettings) h2:focus{outline:none}
+
+@media(max-width:690px){
+ #game #settings .settingsHeading h2{font-size:clamp(18px,5.1vh,25px)}
+ .settingsSub{font-size:8px;letter-spacing:.1em}
+ .summaryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #game #settings .summaryTile span:not(.tileArrow){display:none}
+}
+@media(max-width:560px){
+ #game #settings{--side:10px}
+ .settingsSub{display:none}
+ #game #settings .settingsHeading h2{font-size:19px}
+ .settingsNav button{padding-inline:9px;font-size:11px}
+ #game #settings .driveLinks .rowLabel small{display:none}
+ #game #settings .driveLinks .optionRow{justify-content:center}
+ .presetText small{font-size:8px}
+ .presetRec{display:none}
+ .tuneHead p{display:none}
+}
+@media(max-height:344px){
+ #game #settings{padding-top:7px;padding-bottom:8px;--space:6px}
+ #game #settings .settingsHeader{padding-bottom:5px;gap:5px}
+ #game #settings .settingsHeading h2{font-size:20px}
+ .settingsSub{margin-top:1px}
+ .settingsNav{margin-top:3px;padding-bottom:4px}
+ .settingsNav button{height:26px;font-size:11px;padding-inline:10px}
+ .settingsScroll{margin-top:4px;padding-bottom:8px}
+ .settingsContent{gap:6px}
+ .tuneHero{padding:6px 8px 8px;border-radius:13px}
+ .tuneHead{margin-bottom:4px}
+ .presetCard{min-height:43px;border-radius:10px;padding-inline:5px}
+ .presetCard .presetIcon{width:23px;height:23px}
+ .presetText strong{font-size:12px}
+ .presetText small{font-size:8px}
+ .sectionTag{padding:2px 7px;font-size:8.5px}
+ #game #settings .settingGroup{padding:7px 8px 8px;border-radius:13px;gap:5px}
+ #game #settings .optionRow{min-height:34px;padding:4px 8px}
+ #game #settings .rowLabel{font-size:12px}
+ #game #settings .rowLabel small{font-size:9px;margin-top:2px}
+ #game #settings .driveLinks .rowLabel small{display:none}
+ .summaryTile{min-height:36px;padding:4px 7px}
+ .summaryTile b{font-size:12px}
+ .summaryTile small{font-size:8px}
+ #game #settings .summaryTile span:not(.tileArrow){display:none}
+ .aboutCard div{padding:4px 6px}
+ #settingsToast{bottom:6px;padding:5px 11px;font-size:11px}
+}
+@media(max-height:276px){
+ #game #settings{padding-top:5px;padding-bottom:6px}
+ #game #settings .settingsHeading h2{font-size:18px}
+ .settingsSub{display:none}
+ .settingsNav{margin-top:2px;padding-bottom:3px}
+ .settingsNav button{height:23px;font-size:10px}
+ .settingsScroll{margin-top:3px}
+ .tuneHero{padding:5px 7px 6px}
+ .presetCard{min-height:39px}
+ .presetText small{display:none}
+ .presetCard .presetIcon{width:21px;height:21px}
+ .sectionHead h3{font-size:12px}
+ #game #settings .settingGroup{gap:4px;padding:6px 7px}
+ #game #settings .rowLabel small{display:none}
+ #game #settings .optionRow{min-height:31px}
+}
