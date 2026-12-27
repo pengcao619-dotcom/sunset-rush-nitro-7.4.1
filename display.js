@@ -1,6 +1,41 @@
-// One landscape viewport for rendering, editing and driving. Never rotate the HUD.
+// Render at the viewport size. Only touch devices need the rotation prompt.
 const playfield=$('game'), fullButton=$('fullscreen');
 let viewportKey='', fullscreenBusy=false, lockRequested=false;
+function handheldDevice(){
+ const coarse=matchMedia('(pointer: coarse)').matches;
+ const fine=matchMedia('(any-pointer: fine)').matches;
+ const phoneUA=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+ const iPadOS=navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ return phoneUA||iPadOS||(coarse&&!fine);
+}
+function isPhoneMode(){
+ return drivePrefs.controls==='auto'?handheldDevice():drivePrefs.controls==='mobile';
+}
+function refreshDriveHint(){
+ const mobile=isPhoneMode();
+ $('hint').textContent=route.theme==='starport'?
+  (mobile?'点加速起步 · 入弯按刹车 · 松刹喷射':'W 起步 · 入弯按刹车 · 松开喷射'):
+  (mobile?'点加速起步 · 转向配合闪避 · 连点跃车翻滚':'WASD 驾驶 · Q / E 闪避 · 连按 F 翻滚');
+}
+function refreshLaunchHint(){
+ const mobile=isPhoneMode(),p=race?.practice;
+ let text=mobile?'点加速起步，之后自动给油':'按住 W 或 ↑ 起步';
+ if(p?.bridge){
+  const right=p.bridge.side>0;
+  text=mobile?'点加速，向'+(right?'右':'左')+'靠 · 进桥松方向':
+   'W + '+(right?'D':'A')+' 进桥 · 对准后只按 W';
+ }else if(p)text=mobile?'点加速起步 · 右转时按住刹车':'W 起步 · 入弯按住 D + 刹车';
+ $('moveHint').textContent=text;
+}
+function syncControlMode(){
+ const mobile=isPhoneMode();
+ playfield.classList.toggle('mobile',mobile);
+ playfield.classList.toggle('desktop',!mobile);
+ if(!mobile&&race)race.cruise=false;
+ refreshDriveHint();
+ refreshLaunchHint();
+ $('controlsInfo').textContent=mobile?'点加速起步，再点喷气。入弯按刹车，松方向放宽弧线，松刹喷射。转向时点闪避可指定方向。':'方向键或 WASD 驾驶，Shift 喷气，入弯按刹车滑移，松方向放宽弧线，松刹喷射，Q / E 闪避，F 跃车，再按翻滚，Esc 暂停。';
+}
 // Adaptive 3D resolution: keep physics and HUD native. Only sustained low
 // cadence may trim the WebGL framebuffer, and never below 90% (80% for fast):
 // the previous 0.62 floor was visibly soft across the whole forward view.
@@ -49,11 +84,14 @@ function fitScreen(){
  const nextKey=[w,h,window.devicePixelRatio].join('/');
  if(nextKey===viewportKey)return;
  viewportKey=nextKey;
- if(driving()&&w<=h)pauseRace('已离开横屏');else clearKeys();
+ const portrait=w<=h,rotate=portrait&&(nativeShell||handheldDevice());
+ if(driving()&&rotate)pauseRace('已离开横屏');else clearKeys();
  layoutDragging=null;
- playfield.hidden=w<=h;
+ playfield.hidden=rotate;
+ playfield.classList.toggle('tall',portrait&&!rotate);
  $('wideOnly').hidden=!playfield.hidden;
  if(playfield.hidden)return;
+ syncControlMode();
  playfield.classList.toggle('compact',h<=520);
  playfield.classList.toggle('short',h<345);
  playfield.classList.toggle('narrow',w<570);

@@ -9,12 +9,13 @@
  */
 (function (host) {
   'use strict';
-  if (host.RushMinimap && host.RushMinimap.version === '1.0.0') return;
+  if (host.RushMinimap && host.RushMinimap.version === '2.0.0') return;
 
   const doc = host.document;
   const TAU = Math.PI * 2;
   const DEFAULT_TURN_SCALE = 0.00362;
-  const CHROME = 42;
+  // Border and padding plus the footer. The track name takes another 15px.
+  const FOOTER_HEIGHT = 27;
   const ROAD_COLORS = ['#77ecff', '#ffc65d', '#7bafff', '#fff2d3', '#fc8edb', '#b8a0ff', '#a6b7cf'];
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const finite = (n, fallback = 0) => Number.isFinite(Number(n)) ? Number(n) : fallback;
@@ -121,7 +122,7 @@
     return node;
   }
   function getDpr() { return clamp(finite(host.devicePixelRatio, 1), 1, clamp(finite(options.maxDpr, 2), 1, 3)); }
-  function mapMode() { return game?.dataset.navigation || 'follow'; }
+  function mapMode() { return game?.dataset.navigation || 'ring'; }
   function isVisible() {
     return !!(active && geometry && panel && game && !game.hidden && !parent.hidden && mapMode() !== 'off' &&
       !doc.hidden && game.dataset.graphics !== 'lost');
@@ -163,7 +164,7 @@
     }
     if (host.MutationObserver) {
       mo = new host.MutationObserver(requestResize);
-      mo.observe(game, {attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-state', 'data-graphics']});
+      mo.observe(game, {attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-state', 'data-graphics','data-navigation']});
       // Position changes in the user's key editor do not resize the game.
       for (const el of game.querySelectorAll('#joystick, #controls .pedal')) {
         mo.observe(el, {attributes: true, attributeFilter: ['style']});
@@ -232,15 +233,21 @@
     const top = localRect(parent.querySelector('.top'));
     const sprint = localRect(game.querySelector('#sprintStat'));
     const left = top ? Math.max(10, top.left) : Math.max(12, w * 0.04);
-    const topEdge = Math.max(top?.bottom || Math.max(48, h * 0.15), sprint?.bottom || 0) + 8;
+    // Reserve the same strip for turn and bridge guidance throughout a run.
+    // The map must not move when a sign appears and disappears.
+    const reserve = game.classList.contains('tall') ? clamp(w*.14,64,84) : 0;
+    const topEdge = Math.max((top?.bottom || Math.max(48, h * 0.15)) + reserve, sprint?.bottom || 0) + 8;
     const obstacles = [];
     for (const el of game.querySelectorAll('#joystick, #controls .pedal, #dashboard, #driftMeter')) {
       const box = localRect(el); if (box) obstacles.push(box);
     }
     const desired = Math.round(clamp(finite(options.width, Math.min(w * 0.185, h * 0.44)), 106, 184));
+    const compact = h <= 380;
+    const chrome = FOOTER_HEIGHT + (compact ? 0 : 15);
     let best = null, score = Infinity;
     for (let size = desired; size >= 92; size -= 2) {
-      const mapH = Math.round((size - 14) * 0.82), totalH = mapH + CHROME;
+      const ratio = mapMode()==='ring' && !compact ? .94 : .82;
+      const mapH = Math.round((size - 14) * ratio), totalH = mapH + chrome;
       const maxX = Math.min(w - size - 10, Math.max(left, w * 0.43 - size));
       const maxY = Math.min(h - totalH - 10, h * 0.69 - totalH);
       const xs = [left], ys = [topEdge];
@@ -250,7 +257,7 @@
         const box = {left: x, top: y, right: x + size, bottom: y + totalH};
         if (obstacles.some(b => intersects(box, b))) continue;
         const cost = (desired - size) * 2.1 + (x - left) + (y - topEdge) * 1.5;
-        if (cost < score) { best = {...box, width: size, canvasWidth: size - 14, canvasHeight: mapH}; score = cost; }
+        if (cost < score) { best = {...box, compact, width: size, canvasWidth: size - 14, canvasHeight: mapH}; score = cost; }
       }
     }
     return best;
@@ -264,6 +271,7 @@
     panel.dataset.suppressed = blocked ? 'true' : 'false';
     if (!place) { panel.hidden = true; position = null; return false; }
     position = place;
+    panel.classList.toggle('rush-minimap--compact',place.compact);
     panel.style.left = Math.round(place.left) + 'px'; panel.style.top = Math.round(place.top) + 'px';
     panel.style.width = place.width + 'px';
     const nextDpr = getDpr();
@@ -282,6 +290,14 @@
   function mapX(x) { return fit.tx + x * fit.scale; }
   function mapY(y) { return fit.ty + y * fit.scale; }
   function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); }
+  function checkFlag(c,x,y){
+    c.save();c.translate(x,y);
+    c.fillStyle='#061127';c.fillRect(-1,-9,12,9);
+    for(let j=0;j<3;j++)for(let i=0;i<4;i++){
+      c.fillStyle=(i+j)%2?'#12182b':'white';c.fillRect(i*2.5,-8+j*2.5,2.6,2.6);
+    }
+    c.fillStyle='white';c.fillRect(-1,-9,1.3,13);c.restore();
+  }
   function buildBacking() {
     if (!geometry || !backing) return;
     const b = geometry.bounds, spanX = Math.max(1, b.maxX - b.minX), spanY = Math.max(1, b.maxY - b.minY);
@@ -299,17 +315,41 @@
     const path = typeof host.Path2D === 'function' ? new host.Path2D() : null;
     const trace = target => {
       target.moveTo(mapX(geometry.x[0]), mapY(geometry.y[0]));
-      for (let i = 1; i < geometry.s.length; i++) target.lineTo(mapX(geometry.x[i]), mapY(geometry.y[i]));
+      for (let i = 1; i < geometry.s.length; i++) {
+        if(route.rounds&&geometry.s[i]>=route.lapLength)break;
+        target.lineTo(mapX(geometry.x[i]), mapY(geometry.y[i]));
+      }
+      if(route.rounds)target.closePath();
     };
     if (path) trace(path);
     c.lineJoin = c.lineCap = 'round';
-    for (const [stroke, lineWidth, glow] of [['#02091bbf', 7, 0], ['#59c8ec69', 4.4, 4], ['#e0f3ff', 2.1, 0]]) {
+    const layers=route.rounds?[['#02091b',9,0],['#a7c3dd',6.8,0],['#405471',4.5,0]]:
+      [['#02091bbf', 7, 0], ['#59c8ec69', 4.4, 4], ['#e0f3ff', 2.1, 0]];
+    for (const [stroke, lineWidth, glow] of layers) {
       c.strokeStyle = stroke; c.lineWidth = lineWidth; c.shadowColor = '#72d9ff'; c.shadowBlur = glow;
       if (path) c.stroke(path); else { c.beginPath(); trace(c); c.stroke(); }
     }
     c.shadowBlur = 0;
+    for(const b of route.shortcuts||[]){
+      if(route.rounds&&b.start>=route.lapLength)break;
+      c.beginPath();
+      for(let i=0;i<=32;i++){
+       const p=onPath(b.start+(b.end-b.start)*i/32,0,0,{},b);
+       if(!i)c.moveTo(mapX(p.x),mapY(p.y));else c.lineTo(mapX(p.x),mapY(p.y));
+      }
+      c.lineWidth=4.5;c.strokeStyle='#061633';c.stroke();
+      c.lineWidth=2.3;c.strokeStyle='#5dffc2';c.stroke();
+    }
     const start = locate(geometry, 0), finish = locate(geometry, geometry.length);
     const ax = mapX(start.x), ay = mapY(start.y), bx = mapX(finish.x), by = mapY(finish.y);
+    if(route.rounds){
+      for(let j=1;j<4;j++){
+        const at=locate(geometry,route.lapLength*j/4);
+        c.save();c.translate(mapX(at.x),mapY(at.y));c.rotate(at.roadHeading);
+        c.fillStyle='#ebf1ff';c.fillRect(-4,-.8,8,1.6);c.restore();
+      }
+      checkFlag(c,ax,ay);staticBuilds++;return;
+    }
     circle(c, ax, ay, 4.3); c.fillStyle = '#151f30'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = '#ffda72'; c.stroke();
     c.font = '700 7px Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = '#ffda72'; c.fillText('S', ax, ay + 0.4);
@@ -321,10 +361,22 @@
   }
 
   // Use the same metre-indexed centreline as the overview. Lock rotation to the
-  // tangent of the road so that sideways movement and countersteer do not shake it.
+  // tangent of the road so that sideways movement and yaw do not shake it.
   const nav = {centre:{}, point:{}, points:new Float32Array(360), count:0, end:0, start:0};
-  function followPoint(z, lateral=0) {
-    const p=locate(geometry,z,0,0,nav.point);
+  // Rotate the curved deck into the mouth's local frame, just as the
+  // world mesh does. Race distance still refers to the main road.
+  function onPath(z,lateral,yaw,out={},branch=null){
+    if(!branch)return locate(geometry,z,lateral,yaw,out);
+    const p=locate(geometry,branch.start,0,0,out),h=p.roadHeading;
+    const v=forkPose(branch,deckDistance(branch,z));
+    p.roadHeading+=v.h;p.heading=p.roadHeading+finite(yaw);
+    p.x+=Math.sin(h)*v.u+Math.cos(h)*v.x+Math.cos(p.roadHeading)*finite(lateral);
+    p.y+=-Math.cos(h)*v.u+Math.sin(h)*v.x+Math.sin(p.roadHeading)*finite(lateral);
+    p.z=z;p.progress=z/geometry.length;
+    return p;
+  }
+  function followPoint(z, lateral=0,branch=null) {
+    const p=onPath(z,0,0,nav.point,branch);
     const x=p.x-nav.centre.x,y=p.y-nav.centre.y;
     const angle=p.roadHeading-nav.centre.roadHeading;
     // Exaggerate lane spacing only for the tiny markers, not for the road path.
@@ -334,7 +386,7 @@
   }
   function prepareFollow(r){
     const z=clamp(finite(r.z),0,geometry.length),speed=clamp(finite(r.speed),0,292);
-    const here=locate(geometry,z,0,0,nav.centre);
+    const here=onPath(z,0,0,nav.centre,r.shortcut);
     const range=220+speed*.45;
     nav.cos=Math.cos(here.roadHeading);nav.sin=Math.sin(here.roadHeading);
     nav.start=Math.max(0,z-60);nav.end=Math.min(geometry.length,z+range);
@@ -342,14 +394,22 @@
     // Fit both sides of a switchback. Reserve space for the car, and avoid
     // zooming to an extreme when only the finish straight remains.
     let minX=-range*.27,maxX=range*.27,minY=-range*.54,maxY=60;
-    const addPoint=s=>{
-      const p=locate(geometry,s,0,0,nav.point),dx=p.x-here.x,dy=p.y-here.y;
+    const addPoint=(s,branch=null)=>{
+      const p=onPath(s,0,0,nav.point,branch),dx=p.x-here.x,dy=p.y-here.y;
       const x=nav.cos*dx+nav.sin*dy,y=nav.cos*dy-nav.sin*dx;
-      nav.points[nav.count++]=x;nav.points[nav.count++]=y;
+      if(!branch){nav.points[nav.count++]=x;nav.points[nav.count++]=y}
       minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
     };
     for(let s=nav.start;s<nav.end;s+=5)addPoint(s);
     addPoint(nav.end);
+    // Include the outside of the fork in the fit on the approach. The
+    // main-line polyline keeps its original 5 m sample indices.
+    for(const b of route.shortcuts||[]){
+      if(b.start>nav.end||b.end<nav.start)continue;
+      const end=Math.min(nav.end,b.end);
+      for(let s=Math.max(nav.start,b.start);s<end;s+=10)addPoint(s,b);
+      addPoint(end,b);
+    }
     nav.scale=Math.min((width-19)/(maxX-minX),(height-17)/(maxY-minY));
     nav.cx=clamp(width*.5,9-minX*nav.scale,width-9-maxX*nav.scale);
     nav.cy=clamp(height*.77,9-minY*nav.scale,height-8-maxY*nav.scale);
@@ -378,6 +438,17 @@
       followLine(Math.max(z,a),Math.min(nav.end,b));
     }
     ctx.strokeStyle='#ffc756';ctx.lineWidth=4.7;ctx.stroke();
+    for(const b of route.shortcuts||[]){
+      if(b.end<nav.start||b.start>nav.end)continue;
+      const a=followPoint(Math.max(nav.start,b.start),0,b);
+      ctx.beginPath();ctx.moveTo(a.px,a.py);
+      for(let z=Math.max(nav.start,b.start)+10;z<Math.min(nav.end,b.end);z+=10){
+       const p=followPoint(z,0,b);ctx.lineTo(p.px,p.py);
+      }
+      const e=followPoint(Math.min(nav.end,b.end),0,b);
+      ctx.lineTo(e.px,e.py);ctx.lineWidth=6;ctx.strokeStyle='#073541';ctx.stroke();
+      ctx.lineWidth=3.5;ctx.strokeStyle='#5dffc2';ctx.stroke();
+    }
     if(nav.end===geometry.length){
       const finish=followPoint(geometry.length);
       ctx.save();ctx.translate(finish.px,finish.py);ctx.rotate(finish.roadHeading-nav.centre.roadHeading);
@@ -396,16 +467,114 @@
       if (!car || !car.rival || !Number.isFinite(car.z)) continue;
       let x,y;
       if(follow){
-        if(car.z<nav.start || car.z>nav.end || car.done)continue;
-        const p=followPoint(car.z,finite(car.x));x=p.px;y=p.py;
+        let z=car.z;
+        if(route.rounds)z-=Math.round((z-r.z)/route.lapLength)*route.lapLength;
+        if(z<nav.start || z>nav.end || car.done)continue;
+        const p=followPoint(z,finite(car.x),car.shortcut&&route.shortcuts.find(b=>z>=b.start&&z<=b.end));x=p.px;y=p.py;
       }else{
-        locate(geometry, car.z, car.x, 0, rivalPose);
+        onPath(car.z, car.x, 0, rivalPose,car.shortcut);
         x=mapX(rivalPose.x);y=mapY(rivalPose.y);
       }
       ctx.fillStyle = ROAD_COLORS[car.color] || '#ffb866'; ctx.strokeStyle = '#070c20'; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(x, y - 2.9); ctx.lineTo(x + 2.9, y); ctx.lineTo(x, y + 2.9); ctx.lineTo(x - 2.9, y); ctx.closePath();
       ctx.fill(); ctx.stroke();
     }
+  }
+
+  // Closed courses use the actual centreline. Point-to-point roads use a
+  // distance dial around the turn preview, with a gap between start and flag.
+  const dialPoint={},stackX=new Float32Array(8),stackY=new Float32Array(8);
+  function ringPoint(z,out=dialPoint,branch=null){
+    if(route.rounds){
+      onPath(z,0,0,out,branch);
+      out.px=mapX(out.x);out.py=mapY(out.y);
+    }else{
+      const angle=-Math.PI/2+.17+(TAU-.34)*clamp(z/geometry.length,0,1);
+      const radius=Math.min(width,height)*.5-9;
+      out.px=width*.5+Math.cos(angle)*radius;
+      out.py=height*.5+Math.sin(angle)*radius;
+      out.heading=angle+Math.PI;
+    }
+    return out;
+  }
+  function drawBridgeGaps(r,follow){
+    const lap=route.lapLength||geometry.length;
+    const start=Math.floor(r.z/lap)*lap;
+    ctx.save();ctx.fillStyle='#ff9143';ctx.strokeStyle='#30132f';ctx.lineWidth=1.4;
+    for(const b of route.shortcuts||[]){
+      const g=b.gap,z=deckProgress(b,g.lip+g.span*.5);
+      if(follow?(z<nav.start||z>nav.end):(z<start||z>=start+lap))continue;
+      if(r.z>deckProgress(b,g.far)||r.z>b.start&&r.shortcut!==b)continue;
+      const {px,py}=follow?followPoint(z,0,b):ringPoint(z,dialPoint,b);
+      ctx.beginPath();ctx.moveTo(px,py-4.8);ctx.lineTo(px+4.2,py+3.2);
+      ctx.lineTo(px-4.2,py+3.2);ctx.closePath();ctx.fill();ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawRing(r){
+    const lap=route.lapLength||geometry.length;
+    const stop=r.z>=geometry.length?lap:Math.max(0,r.z)%lap;
+    if(route.rounds){
+      ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(backing,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.lineJoin=ctx.lineCap='round';
+      const base=r.z>=geometry.length?geometry.length-lap:r.z-stop;
+      const from=r.practice?r.practice.from:base;
+      const begin=ringPoint(from,dialPoint,null);
+      ctx.beginPath();ctx.moveTo(begin.px,begin.py);
+      const step=r.practice?6:lap/180;
+      for(let s=from-base+step;s<stop;s+=step){
+        const z=base+s;
+        const branch=r.shortcut&&z>=r.shortcut.start?r.shortcut:r.shortcutsTaken?.find(b=>z>=b.start&&z<=b.end);
+        const p=ringPoint(z,dialPoint,branch);ctx.lineTo(p.px,p.py);
+      }
+      const end=ringPoint(r.z,dialPoint,r.shortcut);ctx.lineTo(end.px,end.py);
+      ctx.lineWidth=4.3;ctx.strokeStyle='#47f7dc';ctx.stroke();
+      checkFlag(ctx,mapX(0),mapY(0));
+    }else{
+      const x=width/2,y=height/2,rad=Math.min(width,height)*.5-9,start=.17-Math.PI/2;
+      ctx.save();circle(ctx,x,y,rad-6);ctx.clip();ctx.translate(x,y);
+      ctx.scale(.69,.69);ctx.translate(-x,-y);
+      drawFollow(r);
+      ctx.translate(nav.cx,nav.cy);
+      ctx.fillStyle='#5ffff1';ctx.strokeStyle='#07172e';ctx.lineWidth=2.2;ctx.beginPath();
+      ctx.moveTo(0,-8);ctx.lineTo(6,6);ctx.lineTo(0,3);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+      ctx.lineCap='round';ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(x,y,rad,start,start+TAU-.34);ctx.strokeStyle='#627892';ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,rad,start,start+(TAU-.34)*stop/lap);ctx.strokeStyle='#47f7dc';ctx.stroke();
+      checkFlag(ctx,x-5,y-rad+3);
+    }
+    let leader=null,count=0;
+    drawBridgeGaps(r,false);
+    for(const car of r.cars)if(car.rival&&!car.done&&(!leader||leader.z<car.z))leader=car;
+    function marker(z,gold,behind,branch){
+      const p=ringPoint(z,dialPoint,branch);
+      let x=p.px,y=p.py;
+      // Offset tightly packed markers across the road at the starting grid.
+      for(let i=0;i<count;i++){
+        if(Math.hypot(stackX[i]-x,stackY[i]-y)>5)continue;
+        const offset=(i%2?-1:1)*Math.ceil((i+1)/2)*3;
+        x=p.px+Math.cos(p.heading)*offset;y=p.py+Math.sin(p.heading)*offset;
+      }
+      x=clamp(x,5,width-5);y=clamp(y,5,height-5);
+      stackX[count]=x;stackY[count++]=y;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+      const size=gold?7:5;
+      ctx.fillStyle=gold?'#ffcc45':behind?'#8795be':'#ff8b9e';
+      ctx.strokeStyle='#091325';ctx.lineWidth=1.2;
+      ctx.fillRect(-size/2,-size/2,size,size);ctx.strokeRect(-size/2,-size/2,size,size);ctx.restore();
+    }
+    if(r.timeTrial){
+      if(!r.practice&&(!r.target||r.time<=r.target[0]))marker(finite(r.paceZ),true,false);
+    }
+    else{
+      for(const car of r.cars)if(car.rival&&car!==leader&&!car.done)marker(car.z,false,car.z<r.z,car.shortcut);
+      if(leader)marker(leader.z,true,false,leader.shortcut);
+    }
+    const me=ringPoint(r.z,dialPoint,r.shortcut);
+    ctx.save();ctx.translate(me.px,me.py);ctx.rotate(me.heading);
+    ctx.fillStyle='#5effeb';ctx.strokeStyle='#091021';ctx.lineWidth=2.2;ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5.7,5.7);ctx.lineTo(0,3.5);ctx.lineTo(-5.7,5.7);ctx.closePath();
+    ctx.stroke();ctx.fill();ctx.restore();
   }
 
   function draw(now = clock(), force = false) {
@@ -417,23 +586,39 @@
     if (!force && stamp >= paintAt && stamp - paintAt < interval) return false;
     paintAt = stamp;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const follow=mapMode()==='follow';
+    const follow=mapMode()==='follow',ring=mapMode()==='ring';
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    onPath(frameRace.z, frameRace.x, frameRace.heading, playerPose,frameRace.shortcut);
+    if(ring)drawRing(frameRace);
+    else{
     if(follow)drawFollow(frameRace);
     else {ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(backing,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)}
+    drawBridgeGaps(frameRace,follow);
     drawRivals(frameRace,follow);
-    locate(geometry, frameRace.z, frameRace.x, frameRace.heading, playerPose);
     const x=follow?nav.cx+finite(frameRace.x)*.84:mapX(playerPose.x), y=follow?nav.cy:mapY(playerPose.y);
     ctx.save();ctx.translate(x,y);ctx.rotate(follow?finite(frameRace.heading):playerPose.heading);
     ctx.shadowColor = '#4ffff3'; ctx.shadowBlur = 5;
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 4.2); ctx.lineTo(0, 2.1); ctx.lineTo(-4.5, 4.2); ctx.closePath();
     ctx.fillStyle = '#62fff1'; ctx.strokeStyle = '#f0ffff'; ctx.lineWidth = 1.05; ctx.fill(); ctx.stroke(); ctx.restore();
-    const percent = Math.floor(playerPose.progress * 100 + 1e-7);
+    }
+    const drill=frameRace.practice;
+    const pct=drill?clamp((frameRace.z-drill.from)/(drill.end-drill.from),0,1):playerPose.progress;
+    const percent = Math.floor(pct * 100 + 1e-7);
+    if(route.districts){
+      const z=playerPose.z%(route.km*1000/(route.rounds||1));
+      let i=0;
+      while(i+1<route.districts.length&&route.districts[i+1][0]<=z)i++;
+      text(nameNode,frameRace.shortcut?.name||route.districts[i][1]);
+      const f=frameRace.bridge;
+      const grade=f?(f.fall?-1:f.up-frameRace.shortcut.gap.gravity*f.age):driverSlope(frameRace);
+      text(lengthNode,(grade>.022?'↗ ':grade<-.022?'↘ ':'↔ ')+Math.round(driverHeight(frameRace)+(frameRace.jumpHeight||0))+' m');
+    }
     text(progressNode, percent + '%');
-    text(modeNode, frameRace.speed < -0.5 ? 'R · 倒车' : frameRace.timeTrial === true ? '单人计时' : '8 车竞速');
+    const lap=route.rounds?Math.min(route.rounds,1+Math.floor(playerPose.z/route.lapLength)):0;
+    text(modeNode, drill?'路段练习':frameRace.speed < -0.5 ? 'R · 倒车' : lap?'第 '+lap+' / '+route.rounds+' 圈':frameRace.timeTrial?'单人计时':'全程进度');
     if (lastPercent !== percent) {
       lastPercent = percent;
-      panel.setAttribute('aria-label', String(route.name || '赛道') + '，实时小地图，已完成 ' + percent + '%，青色箭头为自己');
+      panel.setAttribute('aria-label', String(route.name || '赛道') + (drill?'，路段练习':lap?'，第 '+lap+' 圈':'')+'，已完成 ' + percent + '%，青色箭头为自己');
     }
     paints++;
     return true;
@@ -450,13 +635,13 @@
   }
 
   function getSnapshot() {
-    const player = geometry && frameRace ? locate(geometry, frameRace.z, frameRace.x, frameRace.heading) : null;
+    const player = geometry && frameRace ? onPath(frameRace.z,frameRace.x,frameRace.heading,{},frameRace.shortcut) : null;
     const rivals = geometry && frameRace && frameRace.timeTrial !== true && Array.isArray(frameRace.cars) ?
-      frameRace.cars.filter(v => v && v.rival && Number.isFinite(v.z)).map(v => ({...locate(geometry, v.z, v.x), color: v.color, done: !!v.done})) : [];
+      frameRace.cars.filter(v => v && v.rival && Number.isFinite(v.z)).map(v => ({...onPath(v.z,v.x,0,{},v.shortcut), color: v.color, done: !!v.done})) : [];
     return {mounted: !!panel, visible: !!panel && !panel.hidden && isVisible(), suppressed: blocked,
       trackIndex, trackName: route ? String(route.name || '') : '', length: geometry?.length || 0,
       samples: geometry?.s.length || 0, geometryBuilds, staticBuilds, paints, lastPaint: paintAt,
-      width, height, dpr, layout: position ? {...position} : null, player, rivals, error: lastError};
+      width, height, dpr, mode:mapMode(),lapLength:route?.lapLength||0,layout: position ? {...position} : null, player, rivals, error: lastError};
   }
 
   function destroy() {
@@ -472,6 +657,6 @@
     frameRace = null; width = height = 0; paintAt = -Infinity;
   }
 
-  host.RushMinimap = Object.freeze({version: '1.0.0', init, setTrack, update, draw, resize, destroy,
+  host.RushMinimap = Object.freeze({version: '2.0.0', init, setTrack, update, draw, resize, destroy,
     buildTrack, locate, sampleAt: (z, lateral, headingOffset) => locate(geometry, z, lateral, headingOffset), getSnapshot});
 })(typeof window !== 'undefined' ? window : globalThis);

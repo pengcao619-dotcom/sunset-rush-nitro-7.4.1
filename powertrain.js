@@ -38,7 +38,7 @@ function createPowertrain(ctx,destination){
  const squeal=voice(870,[1,.23,.08,.04],bus);
  const flutter=filter('lowpass',24,.46,gain(960,squeal.freq));wind.connect(flutter);
   // A drift gets its own rubber howl and filtered road scrub. Keep them
-  // separate from brake squeal so countersteering reads as a sustained slide.
+  // separate from brake squeal to distinguish a controlled slide from braking.
   const driftScrub=band(1680,1.12);
   const driftVoice=voice(620,[.92,.46,.22,.11,.045],bus);
   const shiftSpeeds=[60,102,147,193,238,305];
@@ -47,21 +47,40 @@ function createPowertrain(ctx,destination){
  const speedBand=(v,a,b)=>clamp((v-a)/(b-a),0,1);
  // Short attack and sweep voices have explicit stop times and are only created
  // on input edges. The common gate also silences their tails on pause.
- function sweep(now,start,end,level,seconds,type='triangle'){
-  const osc=ctx.createOscillator(),amp=gain(0,bus);osc.type=type;
+ function sweep(now,start,end,level,seconds,type='triangle',out=bus){
+  const osc=ctx.createOscillator(),amp=gain(0,out);osc.type=type;
   osc.frequency.setValueAtTime(start,now);osc.frequency.exponentialRampToValueAtTime(end,now+seconds);
   amp.gain.setValueAtTime(0,now);amp.gain.linearRampToValueAtTime(level,now+.007);
   amp.gain.exponentialRampToValueAtTime(.0001,now+seconds);
   osc.connect(amp);osc.start(now);osc.stop(now+seconds+.005);
  }
- function rush(now,start,end,level,seconds,q=.7){
-  const burst=ctx.createBufferSource(),amp=gain(0,bus),b=filter('bandpass',start,q,amp);
+ function rush(now,start,end,level,seconds,q=.7,out=bus){
+  const burst=ctx.createBufferSource(),amp=gain(0,out),b=filter('bandpass',start,q,amp);
   burst.buffer=noise;burst.connect(b);
   b.frequency.setValueAtTime(start,now);b.frequency.exponentialRampToValueAtTime(end,now+seconds);
   amp.gain.setValueAtTime(0,now);amp.gain.linearRampToValueAtTime(level,now+.014);
   amp.gain.exponentialRampToValueAtTime(level*.32,now+seconds*.38);
   amp.gain.exponentialRampToValueAtTime(.0001,now+seconds);
   burst.start(now,random()*1.8);burst.stop(now+seconds+.01);
+ }
+ // A dry panel crack followed by chassis resonance and a short loose-metal
+ // rattle. Sliding on the barrier uses a continuous noise envelope.
+ const metal=ctx.createStereoPanner?.()||bus;
+ if(metal!==bus)metal.connect(bus);
+ const scrape=gain(0,metal),steel=filter('bandpass',1900,1.9,scrape);
+ wind.connect(steel);
+ function crash(contact){
+  if(!contact)return;
+  const {side,kind,force}=contact,rail=kind==='rail',now=ctx.currentTime;
+  metal.pan?.setTargetAtTime(side*.76,now,.004);
+  const power=.18+.82*force;
+  rush(now,rail?3800:2550,550,.97*power,.115,1.1,metal);
+  sweep(now,148+force*65,38,.68*power,.21+.18*force,'triangle',metal);
+  rush(now+.012,rail?1180:480,128,1.37*power,.26+.15*force,.68,metal);
+  for(let i=0;i<(force>.6?4:2);i++){
+   const t=now+.038+i*.047+random()*.021;
+   rush(t,800+random()*2500,rail?1260:520,.43*power/(1+i*.55),.088,2.5,metal);
+  }
  }
  function ignite(now=ctx.currentTime){
   if(now-igniteAt<.24)return;
@@ -78,9 +97,14 @@ function createPowertrain(ctx,destination){
  function update(r,k,now=ctx.currentTime){
   if(!r){silence(now);return 1}
   const speed=Math.abs(r.speed),braking=r.brake&&speed>3;
-  const load=r.brake?0:clamp(Math.abs(Number(k.forward)-Number(k.reverse)),0,1);
+  const load=braking?0:clamp(Number.isFinite(r.throttle)?r.throttle:Math.abs(Number(k.forward)-Number(k.reverse)),0,1);
   const boost=!!r.boost&&!braking,gas=load>.06;
   const fast=speedBand(speed,0,260),roll=speedBand(speed,1,26);
+  set(scrape.gain,r.scrape?(.18+.58*fast)*roll:0,now,r.scrape?.018:.058);
+  if(r.scrape){
+   set(steel.frequency,1310+fast*1510+Math.sin(now*75)*360,now,.012);
+   if(metal.pan)set(metal.pan,r.scrape*.74,now,.015);
+  }
   const fresh=!active;
   if(fresh){set(bus.gain,1,now,.013);active=true}
   if(speed<2||r.speed<0)gear=0;
@@ -97,7 +121,7 @@ function createPowertrain(ctx,destination){
   if(braking&&!wasBraking&&now-brakeAt>.16){
    brakeAt=now;sweep(now,181,70,.13*roll,.152);rush(now,2150,690,(.14+.30*fast)*roll,.23);
   }
-  const drifting=!!r.drifting&&!braking&&!r.impact;
+  const drifting=!!r.drifting&&!r.impact;
   if(drifting&&!wasDrifting){
    sweep(now,212,104,.21,.18,'sawtooth');rush(now,1450,2450,.52,.20,1.05);
   }else if(!drifting&&wasDrifting&&!braking&&!r.impact){
@@ -107,7 +131,7 @@ function createPowertrain(ctx,destination){
   if(boosting&&!boost&&!braking&&!r.impact&&now-igniteAt>.10)rush(now,1670,460,.36,.32,1.8);
   loaded=gas;wasBraking=braking;wasDrifting=drifting;boosting=boost;
   const dt=now-lastTime;
-  const duck=boost?.59:braking?.71:drifting?.64:gas?1-.18*load:1;
+  const duck=boost?.59:drifting?.64:braking?.71:gas?1-.18*load:1;
   if(!fresh&&dt>=0&&dt<.012)return duck;
   lastTime=now;
   const shift=clamp(1-(now-shiftAt)/.108,0,1);
@@ -124,17 +148,17 @@ function createPowertrain(ctx,destination){
   set(induction.freq,245+rev*3.6,now);set(induction.level,intake,now);
   // Scrub builds early. The pitched layer only bites above parking speeds,
   // then settles into the duller rolling sound as the wheels slow down.
-  const friction=braking?roll*(.50+.50*Math.sqrt(fast)):0;
+  const friction=roll*(.50+.50*Math.sqrt(fast))*r.brakeAmount;
   const bite=clamp(1-(now-brakeAt)/.2,0,1);
   const whine=friction*speedBand(speed,24,94);
   set(brake.freq,340+fast*800,now,.023);set(brake.level,friction*.50,now,.022);
   set(rub.freq,700+fast*994+140*bite,now,.036);set(rub.level,friction*(.38+fast*.30),now,.027);
   set(squeal.freq,580+fast*620+160*bite,now,.023);
   set(squeal.level,whine*(.080+.083*bite),now,braking?.014:.024);
-  const slide=speedBand(Math.abs(r.slip),.035,.43);
+  const slide=.68*speedBand(Math.abs(r.slip),.035,.69)+.32*speedBand(Math.abs(r.rearSteer),.015,.18);
    const driftLoad=drifting?speedBand(speed,32,77)*(.72+.28*slide):0;
    set(driftScrub.freq,1040+fast*440+slide*1250,now,.038);
-   set(driftScrub.level,driftLoad*(.37+.10*slide),now,drifting?.025:.075);
+   set(driftScrub.level,driftLoad*(.37+.10*slide)+.21*r.scrub,now,drifting?.025:.075);
    set(driftVoice.freq,510+fast*350+slide*630+Math.sin(now*31+slide*8)*14,now,.028);
    set(driftVoice.level,driftLoad*(.13+.11*slide),now,drifting?.022:.06);
    set(air.freq,410+fast*670+(boost?490:0),now);
@@ -143,7 +167,7 @@ function createPowertrain(ctx,destination){
   set(turbine.level,boost?.051:load*fast*.017,now,.068);
   return duck;
  }
- return {update,ignite,silence};
+ return {update,ignite,crash,silence};
 }
 // A single soft peak ceiling keeps layered impulses out of digital clipping.
 function effectsOutput(ctx,volume){

@@ -95,40 +95,24 @@ function createStage(){
   if(typeof getStore==='function'&&!getStore('drive.fps',''))drivePrefs.fps=gpu.tier==='low'?'saving':'sixty';
  }
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getProgramInfoLog(p)+' '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
- // The 3D desert and pyramids stay visible out to the far ridge, so the camera
- // needs room for the approach and the glide. The road strip below is extended
- // to match; nothing pyramid-shaped is painted into the sky.
+ // Keep the skyline and distant spans inside the far plane.
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.12,1600),tm=new T.TextureLoader(),loads=[];
- // City maps are always needed. Each panoramic sky is decoded only when its
- // own coast/bay/desert track is shown, avoiding 5632px uploads on city tracks.
  const still=()=>{if(stage&&!gpuFailed&&complete())render()};
  function asset(id,wrap=false){
   const tex=tm.load(atlas[id],()=>still(),undefined,()=>graphicsIssue('场景素材未能解码，请重新打开游戏。'));
   if(wrap){tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());wrapped.push(tex)}
   loads.push(tex);return tex
  }
- const wrapped=[];
- const skies=[null,null,null],palms=[asset('palm0'),asset('palm1')];
- function ensureSky(i){
-  if(i<0||i>2)return null;
-  if(!skies[i]){
-   const tex=tm.load(atlas['sky'+i],()=>still(),undefined,()=>graphicsIssue('场景素材未能解码，请重新打开游戏。'));
-   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
-   wrapped.push(tex);skies[i]=tex;
-  }
-  return skies[i];
- }
- function complete(){
-  if(!loads.every(x=>x.image&&x.image.width))return false;
-  if(track>2)return true;
-  const sky=ensureSky(track);return !!(sky&&sky.image&&sky.image.width);
- }
+ const wrapped=[],treeMats=[],treeDepth=[];
+ const portSky=asset('starport'),cityPose={};
+ let portScene=null;
+ function complete(){return loads.every(x=>x.image&&x.image.width)}
  const plate=labelCanvas(256,72,(c,w,h)=>{rect(c,0,0,w,h,'#eadbb2');rect(c,2,2,w-4,10,'#c0893b');c.fillStyle='#15191f';c.font='italic 900 56px Arial, sans-serif';c.textAlign='center';c.fillText('RUSH',128,60);for(let x of [11,245])ellipse(c,x,37,3,3,'#333')});
   const mapRes=drivePrefs.quality==='fast'?256:drivePrefs.quality==='balanced'?512:1024;
  const roadMaps=makeRoadMaps(mapRes,renderer.capabilities.getMaxAnisotropy());
  const carMaps=makeCarMaps(renderer.capabilities.getMaxAnisotropy());
  const clouds=asset('clouds',true);clouds.wrapT=T.ClampToEdgeWrapping;
- const U={cloudMap:unif(clouds),mirrorMap:unif(null),mirrorWeight:unif(0),mirrorMatrix:unif(new T.Matrix4()),biome:unif(0),worldTime:unif(0),fronts:unif(null),extent:unif(1),sunset:unif(null),night:unif(0),sand:unif(0),scroll:unif(0),heading:unif(0),fine:unif(1),fast:unif(0),sunbeam:unif(V(0,.11,-1)),mist:unif(V()),amber:unif(V()),plate:unif(plate),braking:unif(0),booster:unif(0),pivot:unif(new T.Vector2()),lens:unif(new T.Vector2()),seat:unif(new T.Vector2()),homeView:unif(1),rear:unif(V()),aggregate:unif(asset('asphalt',true)),detail:unif(asset('detail',true)),shadowMap:unif(null),shadowMatrix:unif(new T.Matrix4()),shadowTexel:unif(new T.Vector2(1/1024,1/1024)),shadowStrength:unif(0),shadowQuality:unif(1),envCube:unif(null),envMix:unif(0),glassPass:unif(0),headlights:unif(0),cloudCover:unif(.1),rain:unif(0),storm:unif(0),fog:unif(0),wetness:unif(0),sunPower:unif(1),lightning:unif(0),skyNight:unif(0),fogDensity:unif(.0045),carPaint:unif(carMaps.paint),tireTex:unif(carMaps.tire),roadNormal:unif(roadMaps.normal),roadRough:unif(roadMaps.rough),roadMask:unif(roadMaps.mask)};
+ const U={cloudMap:unif(clouds),mirrorMap:unif(null),mirrorWeight:unif(0),mirrorMatrix:unif(new T.Matrix4()),biome:unif(0),worldTime:unif(0),fronts:unif(null),extent:unif(1),sunset:unif(null),night:unif(0),sand:unif(0),scroll:unif(0),heading:unif(0),fine:unif(1),fast:unif(0),sunbeam:unif(V(0,.11,-1)),mist:unif(V()),amber:unif(V()),plate:unif(plate),braking:unif(0),booster:unif(0),boostTint:unif(V(.02,.66,1)), pivot:unif(new T.Vector2()),lens:unif(new T.Vector2()),seat:unif(new T.Vector2()),homeView:unif(1),rear:unif(V()),aggregate:unif(asset('asphalt',true)),detail:unif(asset('detail',true)),shadowMap:unif(null),shadowMatrix:unif(new T.Matrix4()),shadowTexel:unif(new T.Vector2(1/1024,1/1024)),shadowStrength:unif(0),shadowQuality:unif(1),envCube:unif(null),envMix:unif(0),glassPass:unif(0),headlights:unif(0),cloudCover:unif(.1),rain:unif(0),storm:unif(0),fog:unif(0),wetness:unif(0),sunPower:unif(1),lightning:unif(0),skyNight:unif(0),fogDensity:unif(.0045),carPaint:unif(carMaps.paint),tireTex:unif(carMaps.tire),roadNormal:unif(roadMaps.normal),roadRough:unif(roadMaps.rough),roadMask:unif(roadMaps.mask)};
  // Dynamic environment cube (car paint, glass and near wet asphalt). It is
  // refreshed from the car's eye point every few frames, never every frame.
  const cubeHdr=!!(renderer.extensions?.has&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')));
@@ -255,8 +239,8 @@ function createStage(){
   const m=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,transparent:true,depthWrite:false,...options});const p=add(plane,m,parent);p.scale.set(width,height,1);return p
  };
  function radial(r,g,b,center=.96){return labelCanvas(128,128,c=>{let g1=c.createRadialGradient(64,64,0,64,64,64);for(let f of [0,.1,.26,.6,1])g1.addColorStop(f,`rgba(${r},${g},${b},${center*(1-f)**3})`);rect(c,0,0,128,128,g1)})}
-  const redHalo=radial(255,30,6,.74),aquaHalo=radial(16,142,255,.78),shadows=labelCanvas(128,256,c=>{for(let j=0;j<16;j++){c.fillStyle='#04041032';c.beginPath();c.roundRect(j*1.48,j*1.8,128-j*2.96,256-j*3.6,[27]);c.fill()}});
- const halo=[],jets=[],nitroFX=createNitroFX(scene,player);
+  const redHalo=radial(255,30,6,.74),jetHalo=radial(255,255,255,.85),shadows=labelCanvas(128,256,c=>{for(let j=0;j<16;j++){c.fillStyle='#04041032';c.beginPath();c.roundRect(j*1.48,j*1.8,128-j*2.96,256-j*3.6,[27]);c.fill()}});
+ const halo=[],jets=[],nitroFX=createNitroFX(scene,player,U.boostTint);
  // Soft contact shadow under the hero car: an elliptical AO blob that grounds
  // the tyres on the asphalt, follows the chassis yaw and fades with altitude
  // during the pyramid glide. Rivals keep their own baked blob.
@@ -270,7 +254,7 @@ function createStage(){
  heroShadow.rotation.x=-PI/2;
  for(const s of [-1,1]){
   const glow=quad(redHalo,1.45,.54,hero,{blending:T.AdditiveBlending});glow.position.set(s*.658,.658,2.265);halo.push(glow);
-  const plume=quad(aquaHalo,1.1,.88,player,{blending:T.AdditiveBlending,forceSinglePass:true});
+  const plume=quad(jetHalo,1.1,.88,player,{blending:T.AdditiveBlending,forceSinglePass:true});
   plume.position.set(s*.67,.318,2.375);jets.push(plume);
  }
  // Real low-beam presentation: two projector glows plus soft light pools laid
@@ -401,12 +385,9 @@ void main(){
   for(const sprite of [tag,shadow,tail])sprite.material.forceSinglePass=true;
   return {body,tag,root,shadow,tail}
  });
- // The shoulder, kerb and pavement form one continuous cross section.
- // Extend the terrain past the back row so side streets never open onto sky.
- // 650 two-metre spans carry the terrain 1.3 km ahead, far enough that every
- // event pyramid and its neighbours stand on actual ground well before the
- // culling distance. This is only ~10k vertices; the road shader is the cost.
- const spans=650,profile=[[-92,.119],[-12,.119],[-11.6,.119],[-10,.119],[-9.65,.119],[-7.74,.119],[-7.68,.101],[-7.66,0],[7.66,0],[7.68,.101],[7.74,.119],[9.65,.119],[10,.119],[11.6,.119],[12,.119],[92,.119]],stride=profile.length;
+ // The static waterfront starts at the kerb. Only deform the asphalt
+ // and the two bevels per side, with no collapsed terrain triangles.
+ const spans=240,profile=[[-7.74,.119],[-7.68,.101],[-7.66,0],[7.66,0],[7.68,.101],[7.74,.119]],stride=profile.length;
  const roadGeo=new T.BufferGeometry(),P=new T.BufferAttribute(new Float32Array((spans+1)*stride*3),3).setUsage(T.DynamicDrawUsage),A=new T.BufferAttribute(new Float32Array((spans+1)*stride*2),2),idx=[];
  for(let j=0;j<=spans;j++)for(let k=0;k<stride;k++){
   let a=j*stride+k;
@@ -429,177 +410,9 @@ void main(){
    inst.setColorAt(i,tint.setScalar(fade));inst.instanceColor.needsUpdate=true;
   }
  }
- const district=createCity(scene,U,batch),landmarks=streetModels(batch,paints[6]),details=createDetails(scene,U,batch),sculpt=createSculpt(scene,U,batch);
- // One faceted truncated pyramid, instanced for the pyramid skyways. The unit
- // mesh has a base half-size and height of 1 m, with a small flat top so the
- // road can finish its climb on a deck. The sandstone shader (kind 11) keeps
- // the sunlit face legible against the low sunset.
- const sandPyramid=new Bodywork(),sandSide=surface(0xcf9347,.11,11),sandTop=surface(0xf0c060,.08,11),sandGild=surface(0xffd27a,.25,11);
- const pyq=PYRAMID_TOP/PYRAMID_BASE,pyRoad=PYRAMID_ROAD_HALF/PYRAMID_BASE;
- // Leave the skyway corridor open through the near face and top deck. The
- // road lies exactly on the pyramid plane while climbing, so an intact face
- // z-fought through the asphalt at grazing angles and made the road look
- // sand-textured. The two sandstone strips flank the road without touching it.
- sandPyramid.facet([[-1,0,1],[-pyRoad,0,1],[-pyRoad,1,pyq],[-pyq,1,pyq]],sandSide);
- sandPyramid.facet([[pyRoad,0,1],[1,0,1],[pyq,1,pyq],[pyRoad,1,pyq]],sandSide);
- sandPyramid.facet([[1,0,1],[1,0,-1],[pyq,1,-pyq],[pyq,1,pyq]],sandSide);
- sandPyramid.facet([[1,0,-1],[-1,0,-1],[-pyq,1,-pyq],[pyq,1,-pyq]],sandSide);
- sandPyramid.facet([[-1,0,-1],[-1,0,1],[-pyq,1,pyq],[-pyq,1,-pyq]],sandSide);
- sandPyramid.facet([[-pyq,1,pyq],[-pyRoad,1,pyq],[-pyRoad,1,-pyq],[-pyq,1,-pyq]],sandTop);
- sandPyramid.facet([[pyRoad,1,pyq],[pyq,1,pyq],[pyq,1,-pyq],[pyRoad,1,-pyq]],sandTop);
- // Gilded corner ridges and a rim around the top deck give the silhouette a
- // clear, recognisable pyramid outline even against the bright sand haze.
- for(const sx of [-1,1])for(const sz of [-1,1])sandPyramid.rod([sx,0,sz],[sx*pyq,1,sz*pyq],.016,sandGild,6);
- // Only the side rims run the length of the deck; a cross rim at the launch
- // edge would sit right across the road and block the jump.
- for(const s of [-1,1])sandPyramid.rod([s*pyq,1,-pyq],[s*pyq,1,pyq],.014,sandGild,6);
- const pyramid=batch(sandPyramid.finish(),shade(shellV,shellF,{...U,lacquer:unif(V(1,1,1)),braking:unif(0)}),40);
- // Flanking and distant pyramids come to a point, capped with a gilded
- // pyramidion. Only the stunt pyramid keeps a flat top for its launch deck.
- const sandPeak=new Bodywork(),capHalf=.045,capY=.975;
- sandPeak.facet([[-1,0,1],[1,0,1],[0,1,0]],sandSide);
- sandPeak.facet([[1,0,1],[1,0,-1],[0,1,0]],sandSide);
- sandPeak.facet([[1,0,-1],[-1,0,-1],[0,1,0]],sandSide);
- sandPeak.facet([[-1,0,-1],[-1,0,1],[0,1,0]],sandSide);
- sandPeak.facet([[-capHalf,capY,capHalf],[capHalf,capY,capHalf],[0,1.035,0]],sandGild);
- sandPeak.facet([[capHalf,capY,capHalf],[capHalf,capY,-capHalf],[0,1.035,0]],sandGild);
- sandPeak.facet([[capHalf,capY,-capHalf],[-capHalf,capY,-capHalf],[0,1.035,0]],sandGild);
- sandPeak.facet([[-capHalf,capY,-capHalf],[-capHalf,capY,capHalf],[0,1.035,0]],sandGild);
- for(const sx of [-1,1])for(const sz of [-1,1])sandPeak.rod([sx,0,sz],[sx*capHalf,capY,sz*capHalf],.012,sandGild,6);
- const peak=batch(sandPeak.finish(),shade(shellV,shellF,{...U,lacquer:unif(V(1,1,1)),braking:unif(0)}),48);
- // A slender gilded obelisk frames the foot of the ramp and the launch deck.
- const obBody=new Bodywork(),obStone=surface(0xd49a4c,.11,11),obGold=surface(0xffd47a,.25,11);
- obBody.box([0,.48,0],[2.25,.96,2.25],obStone);
- obBody.box([0,1.03,0],[1.55,.14,1.55],obGold);
- obBody.facet([[-.66,1.1,.66],[.66,1.1,.66],[.31,8.05,.31],[-.31,8.05,.31]],obStone);
- obBody.facet([[.66,1.1,.66],[.66,1.1,-.66],[.31,8.05,-.31],[.31,8.05,.31]],obStone);
- obBody.facet([[.66,1.1,-.66],[-.66,1.1,-.66],[-.31,8.05,-.31],[.31,8.05,-.31]],obStone);
- obBody.facet([[-.66,1.1,-.66],[-.66,1.1,.66],[-.31,8.05,.31],[-.31,8.05,-.31]],obStone);
- obBody.box([0,8.14,0],[.76,.18,.76],obGold);
- obBody.facet([[-.36,8.23,.36],[.36,8.23,.36],[0,9.05,0]],obGold);
- obBody.facet([[.36,8.23,.36],[.36,8.23,-.36],[0,9.05,0]],obGold);
- obBody.facet([[.36,8.23,-.36],[-.36,8.23,-.36],[0,9.05,0]],obGold);
- obBody.facet([[-.36,8.23,-.36],[-.36,8.23,.36],[0,9.05,0]],obGold);
- const obelisk=batch(obBody.finish(),shade(shellV,shellF,{...U,lacquer:unif(V(1,1,1)),braking:unif(0)}),24);
- let orchard;
  // A single optional draw for all visible outer rims. Skip the occluded side.
  const trafficRim=batch(trafficRimGeo(),paints[6],opponents.length*2);
- // Batched guardrails and columns.
- const roadSteel=surface(0x3c3c45,.49,13),roadGrey=surface(0x939195,.146,13),roadPost=surface(0x838594,.345,13),roadLow=surface(0x8b8587,.08,13),roadBeam=surface(0x515663,.34,13);
- const bs=new Bodywork();
- bs.box([0,.16,0],[.236,.34,2.03],roadGrey);bs.box([0,.34,0],[.215,.036,2.04],satin);
- for(let h of [.482,.688]){bs.box([0,h,0],[.095,.16,2.04],roadPost);bs.box([0,h+.049,0],[.117,.046,2.039],alloy)}
- bs.box([0,.821,0],[.176,.095,2.037],satin);bs.box([0,.86,0],[.185,.023,2.035],alloy);
- const rail=batch(bs.finish(),paints[6],350);
- const lowRail=new Bodywork();
- lowRail.box([0,.13,0],[.22,.26,2.04],roadLow);
- lowRail.box([0,.53,0],[.12,.087,2.04],roadBeam);
- lowRail.box([0,.58,0],[.14,.027,2.04],alloy);
- const airyRail=batch(lowRail.finish(),paints[6],350);
- const support=new Bodywork();support.box([0,.48,0],[.175,.764,.142],roadSteel);support.box([0,.882,0],[.168,.173,.105],rubber);support.box([0,.884,.057],[.138,.095,.022],surface(0xff8317,.28,8));
- const strut=batch(support.finish(),paints[6],160);
- const lamp=new Bodywork();lamp.rod([0,.1,0],[0,6.95,0],.105,roadSteel,8,.057);lamp.rod([0,6.94,0],[-.25,7.29,0],.068,roadSteel,6);lamp.rod([-.25,7.29,0],[-1.746,7.61,0],.052,roadSteel,6);lamp.box([-2.01,7.608,0],[.86,.116,.281],obsidian);lamp.box([-2.02,7.538,0],[.72,.029,.251],iceLed);lamp.rod([0,.086,0],[0,.813,0],.168,satin,7,.126);
- const lampInst=batch(lamp.finish(),paints[6],30);
- const haloTex=radial(255,195,126,.87);
  const planeMat=(tex,alpha=false,opt={})=>new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,alphaTest:alpha?.27:0,transparent:!alpha,depthWrite:alpha,...opt});
- const lampMat=planeMat(haloTex,false,{blending:T.AdditiveBlending});const lampGlow=batch(plane,lampMat,30);
- // Downward light cone under each lamp: a soft additive beam that only
- // becomes visible in damp or dark air (fog, rain, night), approximating the
- // volumetric glow real street lights cast through haze without a light pass.
- const coneTex=labelCanvas(128,256,c=>{
-  const id=c.createImageData(128,256);
-  for(let y=0;y<256;y++)for(let x=0;x<128;x++){
-   const v=y/255,half=3+v*58,dx=Math.abs(x-63.5)/half;
-   const fall=1-clamp((dx-.42)/.58,0,1);
-   const fade=1-clamp((v-.82)/.18,0,1);
-   const a=Math.pow(fall,1.5)*Math.pow(1-v,1.25)*Math.min(1,v*14)*fade*.82;
-   const i=(y*128+x)*4;id.data[i]=255;id.data[i+1]=255;id.data[i+2]=255;id.data[i+3]=Math.round(a*255);
-  }
-  c.putImageData(id,0,0);
- });
- const lampConeMat=planeMat(coneTex,false,{blending:T.AdditiveBlending});
- const lampCone=batch(plane,lampConeMat,30);
- // Palms keep their alpha-tested billboards but gain sunset backlighting,
- // leaf translucency, wet sheen, per-tree colour variation, wind flutter and
- // dynamic shadow reception.
- const foliageV=`uniform float worldTime;varying vec2 vUv;varying vec3 vW;varying vec3 vN;varying float vSeed;
-void main(){
- vUv=uv;
-#ifdef USE_INSTANCING
- vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.);
- vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
-#else
- vec4 wp=modelMatrix*vec4(position,1.);
- vN=normalize(mat3(modelMatrix)*normal);
-#endif
- float seed=fract(sin(dot(wp.xz,vec2(12.9898,78.233)))*43758.5453);
- vSeed=seed;
- float sway=sin(worldTime*1.9+wp.x*.31+wp.z*.23+seed*6.28)*.035*uv.y*uv.y;
- float flutter=sin(worldTime*5.3+wp.x*1.7+wp.z*1.13+uv.x*12.56)*.014*uv.y*uv.y;
- wp.x+=sway+flutter;wp.z+=(sway+flutter)*.35;
- vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
-}`;
- const foliageF=skyCode+`
-uniform sampler2D map;uniform vec3 tint;
-varying vec2 vUv;varying vec3 vW;varying vec3 vN;varying float vSeed;
-void main(){
- vec4 tex=texture2D(map,vUv);
- if(tex.a<.27)discard;
- vec3 albedo=tex.rgb*tint;
- // Leaf pixels are greener than the brown trunk; translucency and wet gloss
- // apply only to foliage so the trunk stays matte wood.
- float leaf=smoothstep(-.03,.10,tex.g-tex.r*.86);
- albedo*=mix(vec3(1.),mix(vec3(.86,.96,.82),vec3(1.10,1.02,.84),vSeed),leaf);
- vec3 N=normalize(vN),L=normalize(sunbeam);
- float back=max(0.,dot(-N,L)),front=max(0.,dot(N,L));
- // A 5-tap shadow lookup is enough for frond translucency and avoids the
- // full 10-tap PCF cost on every leaf pixel.
- float sh=1.;
- if(shadowStrength>.001){
-  vec4 sp=shadowMatrix*vec4(vW+vec3(0.,.1,0.),1.);
-  vec3 s=sp.xyz/sp.w;
-  if(s.x>.002&&s.x<.998&&s.y>.002&&s.y<.998&&s.z>.002&&s.z<.998){
-   float z=s.z-.0012;
-   float sum=shadowTap(s.xy,z)*2.;
-   sum+=shadowTap(s.xy+vec2(shadowTexel.x,0.),z);
-   sum+=shadowTap(s.xy-vec2(shadowTexel.x,0.),z);
-   sum+=shadowTap(s.xy+vec2(0.,shadowTexel.y),z);
-   sum+=shadowTap(s.xy-vec2(0.,shadowTexel.y),z);
-   sh=mix(1.,sum/6.,shadowStrength);
-  }
- }
- float cloudDim=1.-clamp(cloudCover,0.,1.)*.55;
- vec3 amb=mix(vec3(.42,.44,.40),vec3(.16,.22,.36),night);
- vec3 C=albedo*(amb+amber*(front*.16+back*.24)*mix(1.,sh,.75)*vUv.y*sunPower);
- // Sunlight transmitted through the fronds: a warm yellow-green glow on the
- // side facing the sun, strongest at low sun and in clear air.
- vec3 trans=albedo*vec3(1.35,1.22,.72)+vec3(.045,.070,.012);
- float transAmt=back*back*(.10+.12*vUv.y)*mix(1.,sh,.55)*sunPower*cloudDim*(1.-night*.72);
- C+=trans*transAmt*leaf*1.20;
- C+=amber*back*.09*vUv.y*(1.-night*.5)*sunPower*leaf;
- // Wet leaves darken and pick up a cool sky sheen; rain also strips the warm
- // rim so the fronds sit in the same grey air as the rest of the scene.
- float wet=clamp(wetness+rain*.55+storm*.35,0.,1.);
- C*=mix(1.,.76,wet*leaf);
- vec3 sheen=mix(vec3(.52,.57,.64),vec3(.30,.36,.48),night);
- C+=sheen*pow(max(0.,dot(N,L)),10.)*wet*.28*(.4+.6*leaf);
- C=mix(C,vec3(dot(C,vec3(.30,.59,.11)))*vec3(.82,.88,.86),clamp(rain*.30+storm*.25,0.,.42)*leaf);
- C*=mix(.78,1.,vUv.y);
- C=aerial(C,-vW.z);
- gl_FragColor=vec4(C,1.);
-}`;
- const foliageMat=tex=>shade(foliageV,foliageF,{...U,map:unif(tex),tint:unif(new T.Color(1,1,1))},{alphaTest:.27,alphaToCoverage:true,transparent:false,depthWrite:true});
- const treeMats=palms.map(foliageMat);const palm=treeMats.map(m=>batch(plane,m,38));
- const treeDepth=palms.map(tex=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.27}));
- // Soft contact shadow at each palm base; keeps trunks seated on the pavement.
- const palmShadowTex=labelCanvas(128,128,c=>{const g=c.createRadialGradient(64,64,5,64,64,62);g.addColorStop(0,'rgba(0,0,0,.60)');g.addColorStop(.52,'rgba(0,0,0,.30)');g.addColorStop(1,'rgba(0,0,0,0)');rect(c,0,0,128,128,g)});
- const palmShadowMat=new T.MeshBasicMaterial({map:palmShadowTex,transparent:true,depthWrite:false,opacity:.66,forceSinglePass:true});
- const palmShadow=batch(plane,palmShadowMat,84);
- const rockBody=new Bodywork(),rockrand=rand(113);
- for(let j=0;j<9;j++){
-  let h=.51+rockrand()*2.29;rockBody.part(new T.DodecahedronGeometry(.9,0),surface([0x985038,0xae6750,0x955839,0x70342a][j%4],.04),[rockrand()*2-.7,h*.2,rockrand()*3-1.5],[.11,rockrand()*PI,.057],[1+rockrand()*.6,h,.72+rockrand()])
- }
- const rock=batch(rockBody.finish(),paints[6],42);
  // Roadside boards (chevrons and distance markers) used to be unlit basic
  // sprites. They now receive sky fill and sun, weather desaturation, wet
  // sheen, chipped paint, road grime and aerial haze while keeping the bright
@@ -683,21 +496,22 @@ void main(){
  const finishMap=labelCanvas(1024,128,c=>{rect(c,0,0,1024,128,'#10131e');rect(c,0,0,1024,5,'#efbb30');rect(c,0,123,1024,5,'#efbb30');for(let i=0;i<8;i++)for(let j=0;j<4;j++)for(let s of [0,1])rect(c,i*29+9+s*777,j*29+6,29,29,(i+j)%2?'#eee':'#18202d');c.font='italic 1000 108px Arial, sans-serif';c.textAlign='center';c.fillStyle='#ffdb46';c.fillText('FINISH',512,103)});
  finishMap.colorSpace=T.SRGBColorSpace;
  const finishBoard=batch(plane,planeMat(finishMap,true),1);
- const finishPole=batch(new T.BoxGeometry(.28,7,.3),new T.MeshBasicMaterial({color:0x242330}),2);
- // Glowing energy hoops along each skyway glide. The outer ring is gold and
- // the inner ring cool cyan, with an additive halo that stays visible while
- // the car is still climbing the pyramid face.
- // Keep the hoops out of distance fog: they are steering targets, so they must
- // stay saturated and readable from the full 300 m glide, even over bright sand.
- const ringGold=batch(new T.TorusGeometry(3.2,.15,8,40),new T.MeshBasicMaterial({color:0xffd257,fog:false}),24);
- const ringAqua=batch(new T.TorusGeometry(2.88,.06,6,36),new T.MeshBasicMaterial({color:0x8ff8ff,fog:false}),24);
- const ringHaloMap=labelCanvas(128,128,c=>{
-  const g=c.createRadialGradient(64,64,36,64,64,64);
-  g.addColorStop(0,'rgba(120,246,255,0)');g.addColorStop(.62,'rgba(120,246,255,.12)');
-  g.addColorStop(.78,'rgba(255,216,120,.62)');g.addColorStop(1,'rgba(255,170,54,0)');
-  rect(c,0,0,128,128,g);
+ const lapBoards=['LAP  2 / 3','FINAL LAP'].map((word,i)=>{
+  const color=i?'#ffcf50':'#5fffe1';
+  const map=labelCanvas(1024,128,c=>{
+   rect(c,0,0,1024,128,'#081627');
+   for(const y of [0,123])rect(c,0,y,1024,5,color);
+   for(let j=0;j<4;j++)for(const sign of [-1,1]){
+    c.save();c.translate(512+sign*(306+j*56),64);c.scale(-sign,1);
+    poly(c,color,-23,-43,-6,-43,25,0,-6,43,-23,43,7,0);c.restore();
+   }
+   c.font='italic 900 96px Arial,sans-serif';c.textAlign='center';c.fillStyle=color;c.fillText(word,512,99);
+  });
+  map.colorSpace=T.SRGBColorSpace;
+  return batch(plane,planeMat(map,true),1);
  });
- const ringHalo=batch(plane,new T.MeshBasicMaterial({map:ringHaloMap,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}),24);
+ const finishPole=batch(new T.BoxGeometry(.28,7,.3),new T.MeshBasicMaterial({color:0x242330}),2);
+ const rivalJet=glowBatch(plane,planeMat(jetHalo,false,{color:0x51dfff,blending:T.AdditiveBlending,forceSinglePass:true}),14);
  // A collected hoop bursts into a short-lived additive flare. Instance colour
  // carries the fade so the flare can shrink away without a per-ring material.
  const ringBurstMap=labelCanvas(128,128,c=>{
@@ -709,7 +523,7 @@ void main(){
   for(let i=0;i<8;i++){const a=i*TAU/8;c.beginPath();c.moveTo(64+Math.cos(a)*45,64+Math.sin(a)*45);c.lineTo(64+Math.cos(a)*59,64+Math.sin(a)*59);c.stroke()}
  });
  const ringBurst=glowBatch(plane,new T.MeshBasicMaterial({map:ringBurstMap,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}),12);
- const tyreFX=createTyreFX(scene,U);
+ const tyreFX=createTyreFX(scene,U),impactFX=createImpactFX(scene);
  const ambient=createAmbient(scene),weather=createWeather(),weatherFX=createWeatherFX(scene,U);
  const baseMist=new T.Vector3(.5,.4,.4),baseAmber=new T.Vector3(1,.7,.4),fogTint=new T.Vector3(.46,.50,.57);
   const center=new Float32Array(651);let lastSize='',lastTrack=-1,lastSkyQuality='',customSky=null,skyHeading=null,skyTilt=0,lastSkyTime=0,wingOpen=0,lastWingTime=0,envFrame=0,envTrack=-1,envQuality='';
@@ -725,40 +539,24 @@ void main(){
   const t=clamp(z/2,0,skyHeading.length-1),i=Math.floor(t),j=Math.min(i+1,skyHeading.length-1);
   return mix(skyHeading[i],skyHeading[j],t-i);
  }
+ let loadedRoute=null;
 function changeScenery(){
-  lastTrack=track;lastSkyQuality=drivePrefs.quality;shadowDirty=true;buildHeading();district.load(route);sculpt.ensure(route.theme);U.biome.value=track;
+  loadedRoute=route;
+  const city=route.theme==='starport';
+  lastTrack=track;lastSkyQuality=drivePrefs.quality;shadowDirty=true;buildHeading();
+  U.biome.value=route.biome??track;
+  if(city&&!portScene)portScene=createStarport(scene,U);
+  if(portScene)portScene.root.visible=city;
   if(customSky){customSky.dispose();customSky=null}
-  if(track===0)customSky=coastalSky(skies[0].image);
-  const skyWidth=drivePrefs.quality==='fast'?1024:drivePrefs.quality==='balanced'?1536:2048;
-   if(track>=3){
-    const w=skyWidth*2,h=skyWidth*3/8,plate=offscreen(w,h);
-    drawRealm(plate.getContext('2d'),route,w,h,h*.76667,w*.52,h*.81);
-    customSky=new T.CanvasTexture(seamlessCanvas(plate));
+   {
+    customSky=new T.CanvasTexture(seamlessCanvas(portSky.image));
     customSky.wrapS=T.RepeatWrapping;customSky.wrapT=T.ClampToEdgeWrapping;
-    customSky.minFilter=T.LinearMipmapLinearFilter;customSky.magFilter=T.LinearFilter;
-    customSky.anisotropy=drivePrefs.quality==='fast'?2:drivePrefs.quality==='balanced'?8:Math.min(16,renderer.capabilities.getMaxAnisotropy());
-   }
-  // Water is a lower strip on the open side. A short sloped edge joins
-  // the full length of the bank, including the curving sections.
-  const shore={coast:-10,bay:10,sakura:11.6,bamboo:-11.6,port:12}[route.theme];
-  // The pyramid track opens onto a desert rather than a city block. Carry the
-  // terrain far enough sideways that the 140 m glide still sees sand below.
-  const far=route.theme==='pyramid'?640:92;
-  for(const s of [-1,1]){
-   const wet=shore*s>0,edge=wet?Math.abs(shore):12;
-   for(const [i,d] of [far,edge+.12,edge-.22,edge-1,8.2].entries()){
-    const k=s<0?i:stride-1-i;profile[k]=[s*d,wet&&i<2?-.23:.119];
-    for(let j=0;j<=spans;j++)A.setX(j*stride+k,s*d);
-   }
   }
-  A.needsUpdate=true;
-  U.sunset.value=customSky||(track>=0&&track<=2?ensureSky(track):null);U.night.value=+route.night;U.sand.value=+(track===2||route.theme==='lava'||route.theme==='pyramid');
+  U.sunset.value=customSky;U.night.value=+route.night;U.sand.value=+(track===2||route.theme==='lava'||route.theme==='pyramid');
   const color=s=>parseInt(s.slice(1),16);
-  U.mist.value.set(...rgb(track<3?[0xf3ad8a,0x61619a,0xed9c69][track]:color(route.mount[0])));
-  U.amber.value.set(...rgb(track<3?[0xffba71,0x86beff,0xffb86a][track]:color(route.lamp)));
+  U.mist.value.set(...rgb(color(route.mount[0])));
+  U.amber.value.set(...rgb(color(route.lamp)));
   baseMist.copy(U.mist.value);baseAmber.copy(U.amber.value);
-  treeMats.forEach((m,i)=>{m.uniforms.map.value=palms[i];palms[i].colorSpace=T.NoColorSpace;m.uniforms.tint.value.setHex(track===1?0x858aca:route.theme==='pyramid'?0xffe1b8:0xffedda)});
-  lampMat.color.setHex(color(route.lamp));lampConeMat.color.setHex(color(route.lamp));
  }
  function at(u){let t=clamp(u*.5,0,center.length-2.01),i=Math.floor(t);return mix(center[i],center[i+1],t-i)}
  const orient=u=>-Math.atan((at(u+1)-at(u-1))*.5);
@@ -780,7 +578,7 @@ function changeScenery(){
    const ratio=Math.max(.35,renderScale(W,H,window.devicePixelRatio,menu,quality)*adaptive);
    renderer.setSize(Math.floor(W*ratio),Math.floor(H*ratio),false);
   }
-  if(lastTrack!==track||(track>=3&&lastSkyQuality!==quality))changeScenery();
+  if(lastTrack!==track||loadedRoute!==route||(track>=3&&lastSkyQuality!==quality))changeScenery();
   const fine=quality==='fast'?.6:quality==='balanced'?.85:1;
   if(U.fine.value!==fine){U.fine.value=fine;const aniso=quality==='fast'?2:quality==='balanced'?8:Math.min(16,renderer.capabilities.getMaxAnisotropy());for(const tex of wrapped)tex.anisotropy=aniso}
   if(customSky){const skyAniso=quality==='fast'?2:quality==='balanced'?8:Math.min(16,renderer.capabilities.getMaxAnisotropy());if(customSky.anisotropy!==skyAniso)customSky.anisotropy=skyAniso}
@@ -806,8 +604,6 @@ function changeScenery(){
   U.mist.value.copy(baseMist);if(w.fog>.01)U.mist.value.lerp(fogTint,clamp(w.fog*.32,0,.38));
   // Lamp halos bloom wider in wet or foggy air; in clear daylight they stay
   // a faint glow around the fixture instead of a permanent bright orb.
-  lampMat.opacity=clamp(.42+.58*w.night+.16*w.fog+.10*w.rain,0,1);
-  lampConeMat.opacity=clamp(.015+.14*w.night+.34*w.fog+.16*w.rain+.10*w.storm,0,.62)*(menu?.55:1);
   if(w.rain>.01)U.mist.value.multiplyScalar(1.-.16*w.rain);
   U.amber.value.copy(baseAmber);
   U.amber.value.y=mix(U.amber.value.y,.88,.48*overcast);
@@ -820,15 +616,57 @@ function changeScenery(){
   const headOn=clamp(w.night*.95+w.rain*.55+w.fog*.72+w.storm*.25,0,1);
   U.headlights.value=menu?headOn*.45:headOn;
   let pos=menu?0:race.z,dx=menu?0:race.x,fx=menu?0:race.fx,stress=menu?0:race.impact;
-  const elev=menu?0:skyHeight(race.z);
+  const city=route.theme==='starport';
+  const hop=menu?0:race.jumpHeight;
+  const shortcut=menu?null:race.shortcut;
+  // Open the view before the paint splits. The camera sees both exits
+  // before the selection line, then aims along the chosen branch.
   const reduced=nitroFX(menu?null:race),jet=menu?0:race.jet,punch=menu||reduced?0:race.blast;
+  const fork=menu?null:forkView(race);
+  const vista=fork?fork.strength*(reduced?.46:1):0;
+  const deckMetres=shortcut?deckDistance(shortcut,pos):0;
+  const look=shortcut?forkPose(shortcut,deckMetres+34):null;
+  const elev=menu?0:driverHeight(race)+hop;
+  const flight=menu?null:race.bridge;
+  const falling=flight?.fall||0;
+  // Lift the view over the takeoff crest. Let the landing stay visible
+  // above the roof and between the beacon towers throughout the roll.
+  const bridgeView=shortcut?easeFork(1+(deckMetres-shortcut.gap.lip)/76)*
+   easeFork(1-(deckMetres-shortcut.gap.far-28)/67)*(reduced?.48:1):0;
+  const pitchNow=menu?0:Math.atan(driverSlope(race));
+  const flightPitch=v=>{
+   const a=v.bridge;
+   if(a.fall)return -.26-.48*a.fall;
+   const rise=a.up-v.shortcut.gap.gravity*a.age;
+   const angle=clamp(Math.atan2(rise,a.speed/3.6),-.36,.29);
+   return angle*easeFork((a.duration-a.age)/.22);
+  };
+  const lapGate=route.rounds?clamp(Math.ceil((pos-10)/route.lapLength),1,route.rounds):1;
+  const lineZ=route.rounds?lapGate*route.lapLength:END();
+  // Retain the same tint as the exhaust fades after each impulse.
+  const tint=U.boostTint.value;
+  if(!menu&&race.rollJet)tint.set(1,.48,.045);
+  else if(!menu&&race.precisionJet)tint.set(1,.39,.95);
+  else if(!menu&&race.nitroHigh)tint.set(.74,.13,1);
+  else if(menu||race.boost)tint.set(.025,.64,1);
+  else if(race.sprint){
+   if(race.exitCharge===2)tint.set(1,.10,.58);
+   else tint.set(1,.48,.035);
+  }
+  if(city)portScene.update(pos,wTime,quality,reduced,shortcut);
+  const contact=stress>0?race.contact:null;
+  const age=contact?race.ambience-contact.at:0;
+  const recoil=contact&&!reduced?stress*Math.exp(-age*4.7)*Math.sin(32*age+.65):0;
+  const sideLoad=recoil*(contact?.side||0),dive=recoil*(contact?.end||0);
   const surge=reduced?0:jet;
   if(menu){skyTilt=0;lastSkyTime=race?.ambience||0}
   else{
    const skyNow=race.ambience;
    if(skyNow<lastSkyTime)skyTilt=0;
    const skyDt=clamp(skyNow-lastSkyTime,0,.08);lastSkyTime=skyNow;
-   skyTilt+=(Math.atan(skySlope(race.z))-skyTilt)*(1-Math.exp(-skyDt*9));
+   const gradeAhead=city?Math.atan(portLookAhead(race,28)/28):pitchNow;
+   const aim=city?mix(pitchNow,gradeAhead,.59):pitchNow;
+   skyTilt+=(aim-skyTilt)*(1-Math.exp(-skyDt*(city?13:9)));
   }
   if(menu){wingOpen=0;lastWingTime=race?.ambience||0}
   else{
@@ -837,59 +675,84 @@ function changeScenery(){
    const wingDt=clamp(wingNow-lastWingTime,0,.08);lastWingTime=wingNow;
    wingOpen+=((race.air?1:0)-wingOpen)*(1-Math.exp(-wingDt*8));
   }
-  const pivot=menu?.723:.5;
-  // Looking up a 47-degree pyramid face needs the camera to tilt with the
-  // climb. The horizon is a lens shift in this renderer, so move it down with
-  // the chassis pitch; normal roads keep the familiar 0.35 framing.
-  // The glide descends steeply; let the horizon rise (the view look down a
-  // little with the flight slope) so the next rings and the landing zone stay
-  // above the dashboard instead of disappearing behind it.
+  // In a narrow desktop pane centre the showroom above the race buttons.
+  // Base the driving lens on width to keep both sides of a fork in view.
+  const tall=W<=H,viewScale=tall?Math.min(1,1.04*W/H):1;
+  const pivot=menu&&!tall?.723:.5;
+  // The line of sight stays on the receiver while the chassis follows the arc.
   // Low chase is a longer lens with a lower optical centre. Ease out on
   // climbs, when looking into bends and when sliding, not by moving the HUD.
   const lowCam=!menu&&drivePrefs.camera==='chase'?1-clamp(Math.abs(skyTilt)*2.8+Math.abs(race.follow)*.52+Math.abs(race.slip)*.25,0,1):0;
-  const hor=menu?.49:clamp(.35+.061*lowCam+Math.max(0,skyTilt)*.9+Math.min(0,skyTilt)*.2,.22,1.12);
+  const hor=menu?(tall?.456:.49):city?clamp(.435+viewScale*(-.085+.061*lowCam+.78*skyTilt),.125,.58):
+   clamp(.35+.061*lowCam+Math.max(0,skyTilt)*.9+Math.min(0,skyTilt)*.2,.22,1.12);
   const slip=menu?0:race.slip,follow=menu?0:race.follow;
   const yaw=menu?showroomAngle:-race.heading;
   let f,zCam,yCam,xCam,carX;
   if(menu){
-   const width=Math.min(W*.429,H*1.026);
-   zCam=9.25;f=width*2.14;const low=H*.807;
+   const width=tall?Math.min(W*.68,H*.475):Math.min(W*.429,H*1.026);
+   zCam=9.25;f=width*2.14;const low=H*(tall?.637:.807);
    yCam=(low-hor*H)*(zCam-2.012)/f;
    xCam=0;carX= -.348*Math.sin(yaw*2);
   }else{
    const sweep=Math.abs(follow);
    // A single lens kick followed by suspension rebound. Keep the vanishing
    // point steady, even if the boost starts mid-corner.
-   const widen=(reduced?.025:.068)*fx+.066*surge+.115*punch;
+   const load=reduced?0:race.longLoad*.026;
+   const widen=.115*vista+load+(reduced?.025:.068)*fx+.066*surge+.09*punch;
    const rebound=punch*Math.sin((race.ambience-race.ignitedAt)*32);
    const cameraScale=drivePrefs.camera==='close'?1.13:drivePrefs.camera==='far'?.87:1;
-   f=(.998+.18*lowCam)*H*(1-widen-sweep*.073);const targetWidth=Math.min(W*.337,H*.391)*cameraScale*(1+.068*lowCam);
-   zCam=2.04+2.065*f/targetWidth+fx*(reduced?.18:.42)+surge*.34+punch*.79+sweep*1.05;
-   yCam=(.745-hor-.026*lowCam-.016*sweep-.019*surge-.026*punch-.009*rebound)*H*(zCam-1.92)/f;
-   xCam=dx*.76+race.steer*.12+follow*.52;carX=dx;
-   if(stress>0){xCam+=stress*.045*Math.sin(pos*4);yCam+=stress*.04*Math.sin(pos*2.44)}
+   f=(.998+.18*lowCam)*H*viewScale*(1-widen-sweep*.073);const targetWidth=Math.min(W*.337,H*.391)*cameraScale*(1+.068*lowCam);
+   zCam=2.04+vista*1.28+2.065*f/targetWidth+load*5+fx*(reduced?.18:.42)+surge*.34+punch*.79+sweep*1.05;
+   yCam=.68*vista+(.745-hor-.026*lowCam-.016*sweep-.019*surge-.026*punch-.009*rebound)*H*(zCam-1.92)/f;
+   xCam=dx*.76+race.steer*.12+follow*.40+race.axleOffset*(reduced?.06:.22)+(reduced?0:race.sideLoad*.14);carX=dx;
+   if(bridgeView){
+    zCam+=1.32*bridgeView;yCam+=bridgeView*(.59+Math.max(0,hop)*.36);
+    xCam-=shortcut.side*.36*bridgeView;
+   }
+   if(contact&&!reduced){
+    // Inertia moves the camera toward the contact, followed by a damped return.
+    xCam+=sideLoad*.31+stress*.042*Math.sin(age*84);
+    yCam+=.12*recoil+.05*stress*Math.sin(age*62);
+    zCam-=.51*dive+.14*recoil;
+   }
   }
-  camera.position.set(xCam,yCam+elev,zCam);camera.aspect=W/H;camera.fov=Math.atan(.5*H/f)*360/PI;camera.updateProjectionMatrix();
-  camera.projectionMatrix.elements[8]=1-2*pivot;camera.projectionMatrix.elements[9]=hor*2-1;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-  U.pivot.value.set(pivot,1-hor);U.lens.value.set(W/f,H/f);U.scroll.value=pos;U.fast.value=jet+.48*punch;
-   U.heading.value=menu?0:headingAt(pos);
+  // Let a missed car fall out of frame. Never pull the lens under a bridge.
+  const liftCam=falling?Math.max(0,hop):hop;
+  camera.position.set(xCam,yCam+elev-hop+liftCam*.87,zCam+liftCam*.44);camera.aspect=W/H;camera.fov=Math.atan(.5*H/f)*360/PI;camera.updateProjectionMatrix();
+  // Ease into the new tangent. A hard lens shift at the gate looks like
+  // a sudden lateral kick even when the driver holds a steady line.
+  const sight=look?clamp((look.h-portScene.branchYaw())*.24,-.045,.045)*
+   easeFork(deckMetres/26)*(reduced?.45:1):0;
+  // Pan gently into the slide so the driver can see the exit. The
+  // camera follows the settled yaw, never individual key presses.
+  const driftPan=clamp(follow*.064,-.04,.04)*(reduced?.2:1);
+  const entryPan=shortcut&&race.forkYaw?
+   race.forkYaw*(1-easeFork((pos-race.forkAt)/25))*f/W:0;
+  const aimX=pivot-sight-driftPan+entryPan;
+  camera.projectionMatrix.elements[8]=1-2*aimX;camera.projectionMatrix.elements[9]=hor*2-1;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  U.pivot.value.set(aimX,1-hor);U.lens.value.set(W/f,H/f);U.scroll.value=pos;U.fast.value=jet+.48*punch;
+   U.heading.value=menu?0:headingAt(shortcut?shortcut.start:pos)+portScene.branchYaw()/TAU;
    // The sun/moon is a world-fixed direction. Turning with the road sweeps it
    // across the sky (and even behind the car) instead of pinning it ahead.
    const sunAz=(.02-U.heading.value)*TAU,sunEl=Math.atan(mix(.163-.068*golden,.168,w.night));
    U.sunbeam.value.set(Math.sin(sunAz)*Math.cos(sunEl),Math.sin(sunEl),-Math.cos(sunAz)*Math.cos(sunEl));
-  U.braking.value=menu?0:+race.brake;U.booster.value=fx;U.homeView.value=+menu;U.seat.value.set(dx,END());U.rear.value.set(carX,yaw,0);
-   // The whole chassis pitches with the pyramid face so the wheels stay on the
-   // stone ramp; the body keeps only its suspension dive/squat on top of that.
-   // In the air the path drops steeply, but the car holds a shallow glide
-   // attitude instead of turning its whole underbody to the chase camera.
-   const chassisTilt=Math.max(skyTilt,-.22);
-   hero.position.set(carX,elev,0);hero.rotation.set(chassisTilt,yaw,0,'YXZ');
+  U.braking.value=menu?0:Math.max(race.brakeAmount,race.loose*(.23+.57*race.rearLoad));U.booster.value=fx;U.homeView.value=+menu;U.seat.value.set(dx,lineZ);U.rear.value.set(carX,yaw,0);
+   const chassisTilt=flight?flightPitch(race):city?pitchNow:Math.max(skyTilt,-.22);
+   const rollAngle=menu||reduced?0:falling?
+    -Math.sign(dx-shortcut.side*BRIDGE_CENTRE)*falling*.92:race.rollAngle;
+   const hopPitch=hop&&!flight&&!reduced?.135*Math.sin(TAU*race.jumpAge/JUMP_TIME):0;
+   const cut=menu||!race.cutSide||reduced?0:race.cutSide*Math.sin(PI*race.cutAge/CUT_TIME);
+   // Roll through the centre of mass, not around the tyre contact patch.
+   const pivotShift=.61*Math.sin(rollAngle);
+   hero.position.set(carX+pivotShift*Math.cos(yaw),elev+.61*(1-Math.cos(rollAngle)),-pivotShift*Math.sin(yaw));
+   hero.rotation.set(chassisTilt+hopPitch,yaw,rollAngle,'YXZ');
    const airH=menu?0:(race.airHeight||0);
-   const groundY=(!menu&&airH>.01)?.018:elev+.018;
+   const groundY=(!menu&&airH>.01)?.018:elev-hop+.018;
+   heroShadow.visible=!flight;
    heroShadow.position.set(carX,Math.abs(carX)>7.55?Math.max(groundY,.135):groundY,0);
-   heroShadow.rotation.set(-PI/2,yaw,0,'YXZ');
-   heroShadow.material.opacity=clamp(.86-airH*.006,.16,.86);
-   const shadowGrow=1+Math.min(.55,airH*.0045);
+   heroShadow.rotation.set(-PI/2+(city?pitchNow:0),yaw,0,'YXZ');
+   heroShadow.material.opacity=clamp(.86-airH*.006-hop*.19,.16,.86);
+   const shadowGrow=1+Math.min(.55,airH*.0045+hop*.099);
    heroShadow.scale.set(3.55*shadowGrow,6.35*shadowGrow,1);
    for(const w of wings){
     const show=wingOpen>.015;w.mesh.visible=show;
@@ -900,20 +763,26 @@ function changeScenery(){
     }
    }
    const lift=menu?0:Math.min(1,Math.abs(race.speed)/85),turn=menu?0:race.steer;
-   const roll=lift*(turn*.018+follow*.039);
-   const pitch=menu?0:lift*(race.brake?-.017:.008*fx);
+   const roll=lift*(turn*.011+follow*.037-(menu||reduced?0:race.rearSteer*.065))+(menu||reduced?0:.037*race.sideLoad)-.065*sideLoad+cut*.092;
+   const pitch=menu?0:(reduced?0:.038*race.longLoad)-.048*dive;
    player.rotation.set(pitch,0,roll,'ZXY');
-   player.position.y=menu?0:lift*(.002*Math.sin(pos*.97)+.0014*Math.sin(pos*3.13));
+   const touchdown=menu||race.landAt==null||reduced?1:race.ambience-race.landAt;
+   player.position.y=menu?0:lift*(.002*Math.sin(pos*.97)+.0014*Math.sin(pos*3.13))+.043*Math.abs(recoil)
+    -(touchdown<.44?.11*Math.sin(touchdown*24)*Math.exp(-touchdown*9):0);
 
    for(const {hub,wheel,bracket,side,front} of wheels){
 
-    const steer=front?clamp(slip*.83-turn*.142,-.49,.49)*(1+side*turn*.05):0;
+    // The front rack feeds in first, then unwinds against the yaw.
+    // Both rear hubs use the same signed angle that steers the physics.
+    const frontAngle=menu?0:turn*.275*(1+side*turn*.05)-race.loose*clamp(.44*slip,-.31,.31);
+    const steer=menu?0:front?-frontAngle:-race.rearSteer;
     hub.rotation.y=(side<0?PI:0)+steer;
-    wheel.rotation.x=-side*pos/.358;
+    wheel.rotation.x=menu?0:-side*(front?race.frontTravel:race.rearTravel)/.358;
    }
-  for(let h of halo)h.material.opacity=U.braking.value?.82:menu?.62:.50;
+  for(let h of halo)h.material.opacity=menu?.62:.50+.32*U.braking.value;
   for(const glow of headGlows){glow.visible=headOn>.02;if(glow.visible)glow.material.opacity=.08+.42*headOn}
-  for(const pool of headBeams){pool.visible=headOn>.02;if(pool.visible)pool.material.opacity=.18*headOn}
+  const headPool=flight?0:headOn*clamp(1-hop*2,0,1);
+  for(const pool of headBeams){pool.visible=headPool>.02;if(pool.visible)pool.material.opacity=.18*headPool}
   // R23: only air with enough scatter gets the visible beams; the gate is
   // exactly zero for clear and sunset, so their frames stay unchanged.
   const veilGate=headOn<=.22?0:clamp((headOn-.22)/.33,0,1);
@@ -928,165 +797,62 @@ function changeScenery(){
   for(const j of jets){
    j.visible=fx>.02||jet>.02;
    if(j.visible){
-    j.material.opacity=.42*fx+.46*jet+.24*punch;
-    j.scale.set(.82+.72*jet+punch,.65+.41*jet+.42*punch,1);
+    j.material.color.setRGB(tint.x,tint.y,tint.z);
+    j.material.opacity=.45*fx+.25*jet+.14*punch;
+    j.scale.set(.92+.36*fx+.54*jet+.65*punch,.63+.24*fx+.27*jet+.34*punch,1);
    }
   }
   // Road, traffic, pads and scenery use the same projected centerline.
   let slope=0;center[0]=0;
-  for(let j=1;j<center.length;j++){const turn=menu?0:curve(pos+j*2-1)*turnScale;center[j]=center[j-1]+2*slope+turn;slope+=turn*2}
+  for(let j=1;j<center.length;j++){const turn=menu?0:driverCurve(race,pos+j*2-1)*turnScale;center[j]=center[j-1]+2*slope+turn;slope+=turn*2}
   for(let j=0;j<=spans;j++){
-   const u=j*2-12,x=at(u),lift=skyLift(pos+u);
+   const p=portScene.project(j*2-12,0,cityPose),nx=Math.cos(p.turn),nz=-Math.sin(p.turn);
    for(let k=0;k<stride;k++){
     const px=profile[k][0];
-    // The pyramid face fills the space beside the ramp, so lift only the
-    // asphalt and shoulders. The outer terrain stays at ground level; a wide
-    // sand apron would bury the pyramid and turn the climb into a hill.
-    P.setXYZ(j*stride+k,x+px,profile[k][1]+(lift&&Math.abs(px)<=PYRAMID_ROAD_HALF?lift:0),-u);
+    P.setXYZ(j*stride+k,p.x+px*nx,p.y+profile[k][1],p.z+px*nz);
    }
   }
   P.needsUpdate=true;
   for(let inst of parts)inst.count=0;
   const time=menu?0:race.ambience;U.worldTime.value=time;
-  if(route.theme==='pyramid'){
-   if(route.pyramids)for(const e of route.pyramids){
-    // Centre the truncated pyramid under the top deck: its far top edge sits
-    // at e.launch, the deck runs from e.rampEnd to e.launch and the road climbs
-    // the near face. Cull by the centre, drawing it early enough to loom over
-    // the horizon during the approach.
-    // From 1 km out the pyramid grows from the horizon as real geometry;
-    // everything drawn here is still inside the 1.3 km terrain strip.
-    const cu=e.launch-e.top-pos;if(cu>1000||cu< -190)continue;
-    const cx=at(cu);
-    // The stunt pyramid is a rigid 288 m structure on a curving road. Turn it
-    // with the road at its own depth so the ramp, near face and deck stay one
-    // model as the player approaches through a bend, instead of the pyramid
-    // staying screen-aligned while the terrain sweeps around it.
-    const pyaw=orient(cu),pycos=Math.max(.5,Math.cos(pyaw));
-    // The road is built in camera-depth slices, so a long rigid object lying
-    // across a turned section must also stretch along its own depth axis to
-    // stay glued to the ramp. At the straight event pycos is 1 and the
-    // pyramid is its normal 288 m self; through the approach bend this keeps
-    // the base edge, ramp, deck and launch edge in one plane with the road.
-    pyramid(cx,0,-cu,pyaw,e.base,e.height,e.base/pycos);
-    // A pair of monumental neighbours turns the event into an actual pyramid
-    // complex rather than a single ramp sticking out of the sand. Their
-    // pointed, gilded tops frame the flat launch deck of the stunt pyramid.
-    const uA=cu-26,uB=cu+30;
-    peak(at(uA)+e.base+108,.05,-uA,orient(uA),90,86,90);
-    peak(at(uB)-e.base-94,.05,-uB,orient(uB),76,70,76);
-    // Gilded obelisks at the foot of the ramp and either side of the launch
-    // deck; their human scale makes the 140 m pyramid feel monumental.
-    const bu=e.start-pos-2;
-    if(bu>-40&&bu<520){const bx=at(bu),by=orient(bu);for(const s of [-1,1])obelisk(bx+s*13.4,0,-bu,by)}
-    const ou=e.launch-pos-3;
-    if(ou>-50&&ou<520){const ox=at(ou),oy=orient(ou);for(const s of [-1,1])obelisk(ox+s*12.1,e.height-.06,-ou,oy,.8,.8,.8)}
-    // Aerial energy rings stay anchored to the glide arc until collected.
-    // A collected ring leaves a brief expanding flare at the car's position.
-    if(!menu&&race?.rings)for(const ring of race.rings){
-     const u=ring.z-pos;if(u< -8||u>355)continue;
-     const rx=at(u)+ring.x,ry=skyHeight(ring.z)+.95,ryaw=orient(u);
-     if(ring.taken){
-      if(ring.at!==undefined){
-       const age=race.ambience-ring.at;
-       if(age>=0&&age<.42){const k=age/.42,size=1.7+k*7;ringBurst(rx,ry,-u,ryaw,size,size,0,0,.9*(1-k)*(1-k))}
-      }
-      continue;
-     }
-     ringHalo(rx,ry,-u,ryaw,8.8,8.8,1);
-     ringGold(rx,ry,-u,ryaw);
-     ringAqua(rx,ry,-u,ryaw);
-    }
-   }
-   for(let j=Math.floor((pos-200)/430);j*430<pos+760;j++){
-    const z=j*430+150+((j*53)%80),u=z-pos;
-    if(u>760||u< -160)continue;
-    if(route.pyramids?.some(e=>Math.abs(z-(e.launch-e.top))<330))continue;
-    const side=j%2?1:-1,b=48+((j*17)%26);
-    peak(at(u)+side*(b+70+((j*11)%26)),.04,-u,orient(u),b,b*(.88+((j*7)%5)*.05),b);
-   }
-   landmarks(pos,at,orient,time);
-  }else{
-   district.move(pos,at,orient);landmarks(pos,at,orient,time);
-   if(route.theme==='sakura'){
-    if(!orchard)orchard=createBlossoms(scene,U,batch);
-    orchard(pos,at,orient,time);
-   }
-  }
-  {
-   // At the floor of adaptive resolution, cut landmark and prop instances in
-   // half as a last-resort guard. Ultra keeps its full set until that floor;
-   // balanced regains full density with the next resolution step up.
-   const quality=detailLodFor(drivePrefs.quality,adaptive);
-   details.update(pos,at,orient,time,quality);
-   sculpt.update(pos,at,orient,time,quality);
-   if(playfield.dataset.detailLod!==quality)playfield.dataset.detailLod=quality;
-  }
-  const stop=285,lamps=[0,1,5,8,11].includes(track);
-  for(let s of [-1,1]){
-   const open=track!==12&&track!==11&&(track!==8||s>0)&&(track!==1||s>0);
-   for(let j=Math.floor((pos-10)*.5);j*2-pos<stop;j++){
-    let u=j*2-pos,a=at(u),delta=at(u+2)-a;
-    const railY=skyLift(pos+u+1),railPitch=Math.atan(skySlope(pos+u+1));
-    (open?airyRail:rail)(a+delta*.5+s*7.46,railY,-u-1,-Math.atan(delta*.5),1,1,Math.sqrt(1+delta*delta*.25),railPitch);
-    if(j%3===0)strut(a+s*7.46,skyLift(pos+u),-u,orient(u),1,open?.77:1,1)
-   }
-   if(track<3){
-    const step=track===2?18:track===1&&s>0?54:26,shift=s>0?16:5;
-    for(let j=Math.floor((pos-20)/step);j*step-pos<stop;j++){
-     let u=j*step+shift+1.8*Math.sin(j*3.73+s)-pos;if(u< -8)continue;
-     let x=at(u)+s*(9.12+.21*Math.cos(j*51.4)),h=9.42+1.59*Math.sin(j*44.5+s*17);
-     if(track<2){palm[Math.abs((j+(s+1)/2)%2)](x,h*.5-.08,-u,0,h*.625,h,1);palmShadow(x,.132,-u,0,h*.20,h*.30,1,-PI/2)}
-     else rock(x+s*2.4,-.14,-u,j*.538,.85,.7+.37*Math.sin(j*7.23),1.1);
-    }
-   }
-   if(route.theme==='pyramid')for(let j=Math.floor((pos-20)/43);j*43-pos<stop;j++){
-    const u=j*43+11-pos;if(u< -8)continue;
-    // Palms keep clear of the pyramid footprint, so only the open desert
-    // stretches before the ramp and after the landing zone grow oases.
-    const z=pos+u;
-    if(route.pyramids?.some(e=>z>e.start-6&&z<e.launch+134))continue;
-    const k=.5+.5*Math.sin(j*9.37+s*2.6),h=5.1+2.7*k,x=at(u)+s*(10.6+5.2*k);
-    palm[Math.abs((j+(s+1)/2)%2)](x,h*.5-.08,-u,0,h*.625,h,1);
-    palmShadow(x,.132,-u,0,h*.18,h*.26,1,-PI/2);
-   }
-   if(lamps)for(let j=Math.floor((pos-24)/32);j*32-pos<stop;j++){
-    const u=j*32+14-pos;if(u< -7)continue;
-    const x=at(u)+s*7.989;
-    lampInst(x,0,-u,s===1?0:PI);lampGlow(x-2.01*s,7.48,-u+.18,0,2.26,1.88);lampCone(x-2.01*s,3.78,-u+.03,0,5.2,7.3)
-   }
-   if(!menu)for(let j=Math.floor(pos/14);j*14-pos<stop;j++){
-    let u=j*14-pos;if(curve(j*14+9)*s>-.2)continue;let x=at(u)+s*7.797;
-    stick(x,.84,-u,0);arrow(x,1.774,-u+.068,-s*.26,-s*1.66,1.02)
-   }
-  }
+  const stop=320;
   let active=0;
   if(!menu){
    for(const m of approaches(route)){
     const u=m.z-pos;if(u>stop)break;if(u< -7)continue;
-    const x=at(u)+m.side*7.78,y=skyLift(pos+u);
-    stick(x,.84+y,-u,0);markers[m.metres](x,1.94+y,-u+.08,-m.side*.11,1.7,1.02);
+    const p=city?portScene.project(u,m.side*7.78,cityPose):null;
+    const x=p?p.x:at(u)+m.side*7.78,y=skyLift(pos+u),z=p?p.z:-u;
+    stick(x,.84+y,z,0);markers[m.metres](x,1.94+y,z+.08,(p?.turn||0)-m.side*.11,1.7,1.02);
    }
    for(let v of race.cars){
-    const u=v.z-pos;if(u< -4.51||u>stop||active>=opponents.length)continue;
-    const a=opponents[active++],x=at(u)+v.x,turn=orient(u),depth=zCam+u;
-    const roadY=skyLift(v.z);
-    a.root.visible=true;a.root.position.set(x,roadY,-u);
-    a.root.rotation.set(roadY?Math.atan(skySlope(v.z)):0,turn,0,'YXZ');
+    const u=roadGap(v.z-pos);if(u< -9.5||u>stop||active>=opponents.length||route.rounds&&v.done)continue;
+    const p=city?portScene.project(u,v.x,cityPose,v):null;
+    const a=opponents[active++],x=p?p.x:at(u)+v.x,turn=(p?p.turn:orient(u))-(v.sliding||0),carZ=p?p.z:-u,depth=zCam-carZ;
+    const roadY=driverHeight(v)+(v.jumpHeight||0);
+    a.root.visible=true;a.root.position.set(x,roadY,carZ);
+    a.root.rotation.set(v.bridge?flightPitch(v):roadY?Math.atan(driverSlope(v)):0,turn,reduced?0:clamp(v.kick*.012,-.09,.09),'YXZ');
     const px=2.1*f/depth,near=nearTraffic(nearby.get(v),px);
     nearby.set(v,near);
     a.body.material=paints[v.color];a.body.geometry=near?simple:distant;
-    a.tag.visible=!!v.rival&&u<99;a.tag.scale.setScalar(clamp(.32+.009*u,.26,.974));a.tag.position.y=1.61+Math.max(0,u*.007);
-    if(near&&px>44&&roadY<.01){
+    a.tag.visible=!!v.rival&&u> -1&&u<99;a.tag.scale.setScalar(clamp(.32+.009*u,.26,.974));a.tag.position.y=1.61+Math.max(0,u*.007);
+    if(a.tag.visible)a.tag.material.color.setHex(v.attack?0xff4228:0xffffff);
+    if(near&&px>44&&(roadY<.01||city)){
      const cos=Math.cos(turn),sin=Math.sin(turn),eye=(xCam-x)*cos-depth*sin;
      const side=Math.sign(eye);
      if(Math.abs(eye)>1.06){
       for(const [z,outer] of trafficAxles){
-       trafficRim(x+side*outer*cos+z*sin,.358+roadY,-u-side*outer*sin+z*cos,turn+(side<0?PI:0),1,1,1,-side*v.z/.358);
+       trafficRim(x+side*outer*cos+z*sin,.358+roadY-(city?z*(v.bridge?Math.sin(a.root.rotation.x):driverSlope(v)):0),carZ-side*outer*sin+z*cos,turn+(side<0?PI:0),1,1,1,-side*v.z/.358);
       }
      }
     }
-    a.tail.visible=u<43;a.shadow.visible=u<92;
+    a.tail.visible=u<43;a.tail.material.opacity=v.braking?.84:.30;a.shadow.visible=u<92&&!v.jumpAge;
+    if((v.jetLeft>0||v.driveJet>0)&&u<72&&!v.braking){
+     const cos=Math.cos(turn),sin=Math.sin(turn),power=Math.min(1,Math.max(v.jetLeft,v.driveJet)*5);
+     for(const side of [-1,1]){
+      const offset=side*.67;
+      rivalJet(x+offset*cos+2.48*sin,roadY+.33-(city?driverSlope(v)*2.48:0),carZ-offset*sin+2.48*cos,turn,1.18,.68,0,0,power);
+     }
+    }
    }
    // Touchdown kicks up a short horizontal ring of light under the wheels,
    // anchored at the landing point so it falls behind as the car accelerates.
@@ -1100,20 +866,35 @@ function changeScenery(){
       for(const [delay,dur,start,grow,strength] of [[0,.55,3.4,10,1],[.09,.45,2.4,7,.75]]){
        const a=age-delay;if(a<0||a>=dur)continue;
        const k=a/dur,size=start+k*grow;
-       ringBurst(at(u)+race.landX,skyLift(race.landZ)+.06,-u,orient(u),size,size,-PI/2,0,.95*strength*(1-k)*(1-k));
+       const q=city&&!shortcut?portScene.project(u,race.landX,cityPose):null;
+       const d=shortcut?deckDistance(shortcut,race.landZ):0;
+       const gap=shortcut?deckDistance(shortcut,pos)-d:-u;
+       const y=shortcut?deckElevation(shortcut,d):skyLift(race.landZ);
+       const pitch=shortcut?deckElevation(shortcut,d,true):q?skySlope(race.landZ):0;
+       ringBurst(q?q.x:at(u)+race.landX,y+.06,
+        q?q.z:gap,q?q.turn:orient(u),size,size,-PI/2+Math.atan(pitch),0,.95*strength*(1-k)*(1-k));
       }
      }
     }
    }
    const boostPulse=.5+.5*Math.sin(time*6.4);
    boostSignMat.opacity=.78+.22*boostPulse;boostGlowMat.opacity=.58+.24*boostPulse;
-   for(let p of race.pads){let u=p.z-pos;if(p.taken||u< -4||u>190)continue;const px=p.x+at(u),py=skyLift(p.z),turn=orient(u);
-    pad(px,py+.023,-u,turn,2.77,5.6,1,-PI*.5);
-    padGlow(px,py+.031,-u,turn,4.5,7.7,1,-PI*.5);
-    boostGate(px,py+3.12+.10*Math.sin(time*5.2+u*.07),-u,turn,2.95,1.48);
-    for(const s of [-1,1])boostBeam(px+s*1.55,py+1.55,-u,turn,.8,3.15);
+   for(let p of race.pads){let u=p.z-pos;if(p.taken||u< -4||u>190)continue;
+    const q=city?portScene.project(u,p.x,cityPose):null;
+    const px=q?q.x:p.x+at(u),py=skyLift(p.z),turn=q?q.turn:orient(u),z=q?q.z:-u;
+    const pitch=-PI*.5+(city?Math.atan(skySlope(p.z)):0);
+    pad(px,py+.023,z,turn,2.77,5.6,1,pitch);
+    padGlow(px,py+.031,z,turn,4.5,7.7,1,pitch);
+    boostGate(px,py+3.12+.10*Math.sin(time*5.2+u*.07),z,turn,2.95,1.48);
+    for(const s of [-1,1])boostBeam(px+s*1.55*Math.cos(turn),py+1.55,z-s*1.55*Math.sin(turn),turn,.8,3.15);
    }
-   const end=END()-pos;if(end<stop){const x=at(end);finishBoard(x,6.18,-end,0,14.6,1.83);for(let s of [-1,1])finishPole(x+7.12*s,3.5,-end,0)}
+   const end=lineZ-pos;
+   if(end<stop){
+    const p=city?portScene.project(end,0,cityPose):null;
+    const x=p?p.x:at(end),z=p?p.z:-end,turn=p?p.turn:0,board=lapGate<route.rounds?lapBoards[lapGate-1]:finishBoard;
+    board(x,6.18,z,turn,14.6,1.83);
+    for(let s of [-1,1])finishPole(x+7.12*s*Math.cos(turn),3.5,z-7.12*s*Math.sin(turn),turn);
+   }
   }
   for(;active<opponents.length;active++)opponents[active].root.visible=false;
   for(let instance of parts){
@@ -1123,7 +904,7 @@ function changeScenery(){
      instance.instanceMatrix.needsUpdate=true;
     }
    }
-  tyreFX(menu?null:race);
+  tyreFX(menu?null:race);impactFX(menu?null:race,at,reduced);
   ambient.update({race,menu,pos,at,time,f,ratio:screen.height/H,quality:drivePrefs.quality,theme:route.theme,seed:route.seed,night:U.night.value,rain:U.rain.value,storm:U.storm.value,fog:U.fog.value,sunPower:U.sunPower.value});
   // Real sun shadows: one orthographic depth pass aligned to the sun. Opaque
   // casters swap to depth materials; palms use an alpha-tested depth material
@@ -1190,7 +971,7 @@ function changeScenery(){
   }
   envFrame++;
   U.envMix.value=!envOn?0:qNow==='cinematic'?.79:hiQ?.66:.42;
-  reflectWet(qNow==='cinematic'&&adaptive>.90&&!route.pyramids?clamp((w.wet-.35)*1.94,0,1):0);
+  reflectWet(qNow==='cinematic'&&adaptive>.90&&!route.pyramids&&!city?clamp((w.wet-.35)*1.94,0,1):0);
   // Project the sun for screen-space shafts and derive a restrained speed blur.
   camera.updateMatrixWorld();
   sunWorld.copy(camera.position).addScaledVector(U.sunbeam.value,1000);
@@ -1204,7 +985,7 @@ function changeScenery(){
   const motion=0;
   // Weather particles use the same car-relative frame and final camera values.
   updateRoadMist(w,carX,pos,time,quality,U.night.value,menu);
-  weatherFX.update(w,menu?null:race,menu,carX,time,quality,f,screen.height/H);
+  weatherFX.update(w,menu?null:race,menu,carX,time,quality,f,screen.height/H,reduced);
   post.render(scene,camera,{motion,sunUV,sunVisible,exposure:clamp(w.exposure,.82,1.0),night:U.night.value,time,saturation:w.sat,temp:w.temp,flash:w.lightning,rain:clamp(w.rain*(.84+w.wet*.16),0,1),golden,haze:clamp(w.fog+w.rain*.22+w.storm*.18,0,1),bloom:(.80+.06*clamp(w.sun,0,1)+.10*clamp(w.night,0,1))*(1-clamp(w.fog*.25+w.rain*.08,0,.24))});
   if(gl.isContextLost?.())return;
   if(screen.dataset.look!==quality)playfield.dataset.look=quality;

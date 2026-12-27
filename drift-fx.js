@@ -41,23 +41,39 @@ function createTyreFX(scene,U){
   }};
  }
  const tracks=makeStrip(rubber,{},-2),smoke=makeStrip(vapour,{wisps:unif(cloud),night:U.night,amber:U.amber},2);
- // Small additive orange-white sparks kicked off the rear tyres during hard
- // drifts. Fixed 64-particle pool: no allocation per frame.
- const sparkTex=labelCanvas(32,32,c=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,244,206,1)');g.addColorStop(.35,'rgba(255,174,74,.85)');g.addColorStop(1,'rgba(255,96,16,0)');rect(c,0,0,32,32,g)});
- const sparkN=64,sparkPos=new Float32Array(sparkN*3),sparkCol=new Float32Array(sparkN*3),sparkLife=new Float32Array(sparkN),sparkVel=new Float32Array(sparkN*3);
+ // Two colours mark the exact instant each level of exit boost is ready.
+ const sparkTex=labelCanvas(32,32,c=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');rect(c,0,0,32,32,g)});
+ const sparkN=64,sparkTier=new Uint8Array(sparkN),sparkPos=new Float32Array(sparkN*3),sparkCol=new Float32Array(sparkN*3),sparkLife=new Float32Array(sparkN),sparkVel=new Float32Array(sparkN*3);
  const sparkGeo=new T.BufferGeometry();sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3).setUsage(T.DynamicDrawUsage));sparkGeo.setAttribute('color',new T.BufferAttribute(sparkCol,3).setUsage(T.DynamicDrawUsage));
- const sparkMat=new T.PointsMaterial({size:.135,map:sparkTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true});
+ const sparkMat=new T.PointsMaterial({size:.17,map:sparkTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true});
  const sparks=new T.Points(sparkGeo,sparkMat);sparks.frustumCulled=false;sparks.visible=false;sparks.renderOrder=4;scene.add(sparks);
- let sparkHead=0,lastAmb=0,sparkAcc=0;
+ let sparkHead=0,lastAmb=0,sparkAcc=0,lastTier=0;
+ function paintSpark(i,k){
+  const hot=sparkTier[i]===2;
+  sparkCol[i*3]=1.65*k;
+  sparkCol[i*3+1]=(hot?.11:.48+.45*k)*k;
+  sparkCol[i*3+2]=(hot?1.04:.07)*k;
+ }
+ let ground=0,grade=0;
  const rubberEdge=(i,x,z,wear)=>{
-  tracks.pos.setXYZ(i,x-.125,.014,z);tracks.pos.setXYZ(i+1,x+.125,.014,z);
+  const y=ground-grade*z+.026;
+  tracks.pos.setXYZ(i,x-.125,y,z);tracks.pos.setXYZ(i+1,x+.125,y,z);
   tracks.power.setX(i,wear*.73);tracks.power.setX(i+1,wear*.73);
  };
  return r=>{
+  ground=route.theme==='starport'&&r?driverHeight(r):0;
+  grade=route.theme==='starport'&&r?driverSlope(r):0;
+  sparks.position.y=ground;
+  sparks.rotation.x=Math.atan(grade);
   let m=0,s=0;
   const dt=r&&lastAmb?clamp(r.ambience-lastAmb,0,.05):.016;
-  if(r){if(r.ambience<lastAmb)for(let i=0;i<sparkN;i++)sparkLife[i]=0;lastAmb=r.ambience}
-  else{lastAmb=0;for(let i=0;i<sparkN;i++)sparkLife[i]=0}
+  if(!r||r.ambience<lastAmb){
+   sparkLife.fill(0);sparkCol.fill(0);sparkAcc=lastTier=0;
+  }
+  lastAmb=r?r.ambience:0;
+  const tier=r&&!r.air?slideTier(r):0;
+  if(tier>lastTier)sparkAcc+=tier===2?15:10;
+  lastTier=tier;
   let alive=0;
   for(let i=0;i<sparkN;i++){
    if(sparkLife[i]<=0)continue;
@@ -67,21 +83,23 @@ function createTyreFX(scene,U){
    sparkPos[i*3]+=sparkVel[i*3]*dt;sparkPos[i*3+1]+=sparkVel[i*3+1]*dt;sparkPos[i*3+2]+=sparkVel[i*3+2]*dt;
    if(sparkPos[i*3+1]<.015){sparkPos[i*3+1]=.015;sparkVel[i*3+1]*=-.34;sparkVel[i*3]*=.7;sparkVel[i*3+2]*=.7}
    const k=clamp(sparkLife[i]/.42,0,1);
-   sparkCol[i*3]=1.35*k;sparkCol[i*3+1]=(.66+.3*k)*k;sparkCol[i*3+2]=.22*k;alive++;
+   paintSpark(i,k);alive++;
   }
   if(r&&r.trailCount){
    const newest=r.trail[(r.trailHead+TRAIL_STEPS-1)%TRAIL_STEPS];
-   const hard=(newest?.wear||0)>.5&&Math.abs(r.speed||0)>38&&!r.air;
-   sparkAcc+=hard?dt*72:0;
+   sparkAcc=tier?sparkAcc+dt*(tier===2?103:73):0;
    while(sparkAcc>=1){
     sparkAcc-=1;
-    const side=sparkAcc%2<1?-1:1;
+    const side=sparkHead%2?-1:1;
     const x=newest.x+.892*side*newest.cos-1.36*newest.sin;
     const z=1.36*newest.cos+.892*side*newest.sin+.12;
     const i=sparkHead++%sparkN;
-    sparkLife[i]=.26+Math.random()*.34;
+    sparkTier[i]=tier;paintSpark(i,1);
+    sparkLife[i]=.18+Math.random()*.24;
     sparkPos[i*3]=x+(Math.random()-.5)*.12;sparkPos[i*3+1]=.05+Math.random()*.06;sparkPos[i*3+2]=z+(Math.random()-.5)*.15;
-    sparkVel[i*3]=(Math.random()-.5)*2.6+side*.35;sparkVel[i*3+1]=1.2+Math.random()*2.8;sparkVel[i*3+2]=1.8+Math.random()*4.6;
+    sparkVel[i*3]=(Math.random()-.5)*2.8+side*1.15-newest.sin*2.6;
+    sparkVel[i*3+1]=.7+Math.random()*2.1;
+    sparkVel[i*3+2]=3.4+Math.random()*4.6+r.speed*.011;
     alive++;
    }
   }else sparkAcc=0;
@@ -108,7 +126,7 @@ function createTyreFX(scene,U){
      if(back>5.95)continue;
      const phase=p.time*38+side*4.4;
      const cx=x+side*(.06+f*.76)+(.05+f*.18)*Math.sin(phase)-p.sin*f*.73;
-     const cy=.115+f*.99+.09*Math.cos(phase*.76),size=.4+f*1.8;
+     const cy=ground-grade*back+.115+f*.99+.09*Math.cos(phase*.76),size=.4+f*1.8;
      const alpha=(1-f)*(1-f)*p.wear*(.155+.042*Math.sin(phase*1.7))*(1-clamp((back-4.1)/1.85,0,1));
      const a=size*Math.cos(phase*.29),b=size*Math.sin(phase*.29);
      const put=(i,u,v)=>{

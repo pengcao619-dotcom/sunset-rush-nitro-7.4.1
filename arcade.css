@@ -45,18 +45,24 @@
 #mapMore .icon{width:1.15em;height:1.15em;transform:rotate(90deg)}
 .short .postcard{gap:2px}.short .postcard .cardPB{margin-top:2px}.short .postcard .stamp{font-size:10px}.short #catalog{row-gap:5px}
 .narrow #catalog header{gap:8px}.narrow .postcard{padding-left:12px}.narrow #tiers{min-width:160px}
-/* Thumb controls — nitro above the drift button, brake just inside. */
-#controls .cluster:last-child{position:relative}
-#controls [data-action=drift]{color:#fff4bc;border-color:#ffce6f;background:linear-gradient(170deg,#a54a32df,#552650e6);box-shadow:inset 0 1px #ffea9144,0 3px 12px #14092199}
-#controls [data-action=drift] .icon{stroke-width:2.15;height:41%;width:41%}
-#controls [data-action=drift].pressed{background:#ffd062;border-color:#fff8c4;color:#28122d}
-#controls [data-action=nitro]{position:absolute;right:0;bottom:calc(100% + clamp(9px,calc(3.1 * var(--u)),20px));height:90%;width:calc(.92 * var(--pedal))}
 #controls .pedal{touch-action:none}
 #sprintStat,#draftStat,#glideStat,#ringStat,#driftMeter{position:absolute;font-weight:790;font-size:clamp(12px,calc(3.4 * var(--u)),17px);text-shadow:0 2px 4px #100e28}
 #sprintStat{top:calc(var(--top) + var(--round) + 8px);left:var(--padL);display:flex;align-items:center;gap:5px;font-style:italic;color:#fff6d3}
 #sprintStat .icon{width:1.2em;height:1.2em;color:var(--gold)}#sprintStat b{font:900 italic 1.25em var(--num)}
 #sprintStat #nearStat{margin-left:2px;color:#9ff2ff;font-size:.86em}
 #sprintStat #nearStat b{color:#d9fcff;font-size:1.05em}
+#trafficRadar{
+ position:absolute;right:var(--padR);top:calc(var(--top) + var(--round) + 54px);
+ width:clamp(65px,calc(21 * var(--u)),92px);padding:5px 5px 4px;border:1px solid #8fc4f054;
+ background:#101b32e8;border-radius:9px;color:#d1e6ff;text-align:center;
+ font:700 clamp(10px,calc(2.7 * var(--u)),12px)/1.3 var(--sans);pointer-events:none;
+}
+#trafficRadar canvas{display:block;width:100%;height:auto;margin-top:2px}
+#trafficChain{position:relative;color:#ffe49a;padding:3px 0 5px;white-space:nowrap}
+#chainCount{font-family:var(--num)}
+#chainTime{position:absolute;height:2px;bottom:1px;inset-inline:3px;background:#ffd578;transform-origin:left}
+#ringStat:not([hidden])+#trafficRadar{top:calc(var(--top) + var(--round) + 88px)}
+.short #ringStat:not([hidden])+#trafficRadar{top:calc(var(--top) + var(--round) + 54px);right:calc(var(--padR) + 120px)}
 /* Flight and drafting readouts sit under the top bar on the right, clear of
    the minimap and the left-side joystick. Each gets its own glass pill. */
 #draftStat,#glideStat,#ringStat{top:calc(var(--top) + var(--round) + 16px);right:var(--padR);left:auto;display:flex;align-items:center;gap:5px;padding:4px 11px 5px;border-radius:999px;font-weight:790;font-size:clamp(12px,calc(3.1 * var(--u)),16px);font-style:italic;backdrop-filter:blur(3px);text-shadow:0 1px 3px #080b1f}

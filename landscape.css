@@ -112,3 +112,50 @@
 .square #gridMenu{gap:calc(5 * var(--u))}
 .square .trackInfo{font-size:clamp(10px,calc(1.8 * var(--v)),15px)}
 .square .hint{display:none}
+
+/* Keep the chase view clear. The phone leaves both thumb zones available. */
+#hud{--driveColor:#98ffe1}
+#hud.turbo{--driveColor:#74f9ff}
+#hud.braking{--driveColor:#ffad92}
+#hud.drifting,#hud.sprinting{--driveColor:#ffda77}
+#hud.deepSlide,#hud.strongSprint{--driveColor:#ff9dea}
+#hud.sprinting #speed{color:var(--driveColor);text-shadow:0 0 14px #ff956574}
+#bar kbd{font:800 10px/1 var(--num);letter-spacing:.045em;padding:4px 5px 3px;border:1px solid #affcffae;border-bottom-width:2px;border-radius:4px;background:#08142ccf;color:#b5feff}
+#hud.nitro #bar kbd{color:#091935;background:#71f7ff;box-shadow:0 0 12px #30edffab}
+#game.mobile #bar kbd{display:none}
+#hud.lowCharge:not(.nitro) #bar{filter:saturate(.2)}
+#game.desktop #hud.canDrift #dashboard:after{position:absolute;bottom:100%;right:0;content:'弯内方向 + 按住空格';padding:4px 9px;color:#ffe27e;font:800 italic clamp(11px,1.9vh,16px) var(--sans);background:#0a132eab;border-right:3px solid #ffcd5a}
+#dashboard{white-space:nowrap;pointer-events:none;isolation:isolate}
+#dashboard:before{content:'';position:absolute;z-index:-1;inset:-16% -18% -35%;background:radial-gradient(ellipse,#080f26df 12%,#0a1027aa 43%,transparent 72%)}
+.speedReadout{display:flex;justify-content:center;align-items:center;gap:clamp(6px,1.4vh,14px)}
+#dashboard .speedUnit{display:grid;gap:3px;text-align:left}
+#dashboard small{margin:0;font:800 italic clamp(10px,1.7vh,14px)/1 var(--num);letter-spacing:.04em;color:#e7edf7}
+#driveStatus{color:var(--driveColor);font:800 italic clamp(12px,2.3vh,18px)/1.2 var(--sans);letter-spacing:.08em}
+#speed,#driveStatus{transition:color .14s,text-shadow .14s}
+#speed,#clock,#distance,.rank>div{font-family:'Bahnschrift','Arial',sans-serif;font-variant-numeric:tabular-nums;line-height:1}
+#speed{letter-spacing:-.035em;text-shadow:0 3px 8px #090d21}
+#dashboard .meter{max-width:none}
+#game.desktop #dashboard{left:auto;right:max(var(--padR),var(--sideSpace));bottom:max(var(--bt),5vh);transform:none;width:clamp(148px,25vh,255px)}
+#game.desktop .speedReadout{justify-content:flex-end;padding-right:4px}
+#game.desktop #speed{font-size:clamp(42px,9.3vh,94px);font-weight:900}
+#game.desktop .meter{height:clamp(7px,1.1vh,11px)}
+#game.desktop #bar{gap:10px;margin-top:0}
+#game.desktop #bar .icon{width:clamp(16px,2.7vh,24px);height:auto;aspect-ratio:1}
+#game.desktop #telemetry{max-width:min(50vw,660px);padding:7px 16px 12px;background:linear-gradient(110deg,transparent,#080f2680 7% 93%,transparent)}
+#game.desktop #clock{font-size:clamp(17px,2.7vh,25px)}
+#game.desktop .rank{flex-direction:row;align-items:center;gap:12px}
+#game.desktop .rank>div{font-size:clamp(31px,5.6vh,58px)}
+#game.desktop .rank label{font-size:12px;letter-spacing:.08em}
+#game.desktop #hud #driftMeter{bottom:var(--bt)}
+#game.mobile #dashboard{width:clamp(92px,20vw,156px);bottom:var(--bt)}
+#game.mobile #speed{font-size:clamp(26px,min(8vw,10vh),58px)}
+#game.mobile #bar{gap:5px;margin-top:0}
+#game.mobile .meter{height:6px}
+#game.mobile #sprintStat,#game.mobile #driftAngle,#game.mobile .rush-minimap__footer{display:none}
+#game.mobile #telemetry{max-width:48vw}
+#game.mobile #hud #driftMeter{bottom:calc(var(--bt) + 4px);padding:0;min-width:0;width:clamp(92px,20vw,156px);background:none}
+#game.mobile #hud.drifting #bar,#game.mobile #driftLabel{visibility:hidden}
+#game.mobile #hud.drifting #driveStatus{display:block;font-size:clamp(10px,3vh,16px)}
+#game.mobile #driftMeter>div{height:7px;margin-top:0}
+#game.mobile.short #driveStatus,#game.mobile.narrow #driveStatus{display:none}
+#game.mobile.narrow #telemetry{max-width:none}

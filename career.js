@@ -19,11 +19,11 @@ const careerAchievementDefs=[
  {id:'champion',name:'冠军车手',description:'赢得 1 场 8 车竞速',icon:'trophy',target:1,unit:'次',value:c=>c.wins},
  {id:'perfect3',name:'完美起步',description:'累计触发 3 次完美起步',icon:'go',target:3,unit:'次',value:c=>c.perfects},
  {id:'drift20',name:'弯道艺术家',description:'累计触发 20 次漂移小喷',icon:'slide',target:20,unit:'次',value:c=>c.sprints},
- {id:'ring15',name:'能量环猎手',description:'累计穿过 15 枚能量环',icon:'ring',target:15,unit:'枚',value:c=>c.rings},
+ {id:'fork12',name:'捷径达人',description:'累计完成 12 次近道穿越',icon:'mapIcon',target:12,unit:'次',value:c=>c.shortcuts},
  {id:'speed300',name:'极速传说',description:'最高时速达到 300 KM/H',icon:'bolt',target:300,unit:'KM/H',value:c=>c.topSpeed},
  {id:'distance50',name:'长途车手',description:'累计行驶 50 公里',icon:'mapIcon',target:50,unit:'KM',value:c=>Math.floor(c.distance/1000)},
- {id:'tracks5',name:'赛道探索者',description:'在 5 条不同赛道完成比赛',icon:'mapIcon',target:5,unit:'条',value:c=>Object.keys(c.tracks).length},
- {id:'tracks13',name:'全域征服',description:'在全部 13 条赛道完成比赛',icon:'flag',target:tracks.length,unit:'条',value:c=>Object.keys(c.tracks).length},
+ {id:'stunts9',name:'凌空翻转',description:'累计触发 9 次断桥翻滚强喷',icon:'go',target:9,unit:'次',value:c=>c.rolls},
+ {id:'fork6',name:'星港领航员',description:'一场比赛走完 6 条近道',icon:'flag',target:6,unit:'次',value:c=>c.forkBest},
  {id:'records5',name:'纪录粉碎机',description:'累计创造或刷新 5 次个人纪录',icon:'watch',target:5,unit:'次',value:c=>c.records},
  {id:'boost120',name:'氮气狂魔',description:'累计喷射氮气 120 秒',icon:'bolt',target:120,unit:'秒',value:c=>c.boostSeconds},
  {id:'near20',name:'贴身飞行',description:'累计完成 20 次贴身超车',icon:'bolt',target:20,unit:'次',value:c=>c.nearMisses},
@@ -35,7 +35,7 @@ const careerAchievementDefs=[
 let careerData=null;
 
 function careerZero(){
- return {version:CAREER_VERSION,xp:0,races:0,wins:0,podiums:0,distance:0,sprints:0,rings:0,perfects:0,boostSeconds:0,topSpeed:0,records:0,nearMisses:0,driftSeconds:0,bestLink:0,tracks:{},dailyDate:'',dailyDone:false};
+ return {version:CAREER_VERSION,xp:0,races:0,wins:0,podiums:0,distance:0,sprints:0,shortcuts:0,rolls:0,forkBest:0,rings:0,perfects:0,boostSeconds:0,topSpeed:0,records:0,nearMisses:0,driftSeconds:0,bestLink:0,tracks:{},dailyDate:'',dailyDone:false};
 }
 function careerCount(value){
  const n=Number(value);
@@ -44,7 +44,7 @@ function careerCount(value){
 function careerNormalize(raw){
  const c=careerZero();
  if(raw&&typeof raw==='object'){
-  for(const key of ['xp','races','wins','podiums','distance','sprints','rings','perfects','boostSeconds','topSpeed','records','nearMisses','bestLink']){
+  for(const key of ['xp','races','wins','podiums','distance','sprints','shortcuts','rolls','forkBest','rings','perfects','boostSeconds','topSpeed','records','nearMisses','bestLink']){
    const n=Number(raw[key]);
    if(Number.isFinite(n)&&n>=0)c[key]=Math.floor(n);
   }
@@ -53,7 +53,7 @@ function careerNormalize(raw){
   if(raw.tracks&&typeof raw.tracks==='object'){
    for(const [key,value] of Object.entries(raw.tracks)){
     const index=Number(key);
-    if(value&&Number.isInteger(index)&&tracks[index])c.tracks[index]=true;
+    if(value&&Number.isInteger(index)&&index>=0&&index<15)c.tracks[index]=true;
    }
   }
   c.dailyDate=typeof raw.dailyDate==='string'?raw.dailyDate:'';
@@ -121,7 +121,7 @@ function dailyChallenge(date){
  const trial=((seed>>>9)%4)===0;
  const trackInfo=tracks[index];
  return {
-  key,track:index,name:trackInfo.name,km:trackInfo.km,
+  key,track:index,name:trackInfo.name,km:courseList()[index].km,
   mode:trial?'trial':'race',
   objective:trial?'完成 1 次单人计时':'8 车竞速进入前 3 名',
   reward:60
@@ -147,6 +147,7 @@ function recordCareerFinish(result,date){
  const driftSeconds=Math.max(0,Number(resultData.driftSeconds??resultData.driftTime)||0);
  const bestLink=careerCount(resultData.bestLink);
  let gained=25+Math.round(km*5);
+ gained+=Math.max(0,Math.min(60,Number(resultData.medalBonus)||0));
  if(mode==='race')gained+=place===1?40:place<=3?20:place<=6?8:0;
  if(pb)gained+=25;
  gained+=Math.min(30,sprints)*3+Math.min(30,rings);
@@ -163,6 +164,8 @@ function recordCareerFinish(result,date){
  careerData.distance+=Math.round(km*1000);
  careerData.sprints+=sprints;
  careerData.rings+=rings;
+ careerData.shortcuts+=careerCount(resultData.shortcuts);careerData.rolls+=careerCount(resultData.rolls);
+ careerData.forkBest=Math.max(careerData.forkBest,careerCount(resultData.shortcuts));
  if(perfect)careerData.perfects++;
  careerData.boostSeconds+=boostSeconds;
  careerData.topSpeed=Math.max(careerData.topSpeed,peak);
@@ -200,7 +203,7 @@ function syncCareer(){
  careerSetText('statPodiums',String(careerData.podiums));
  careerSetText('statDistance',(Math.floor(careerData.distance/100)/10).toFixed(careerData.distance<100000?1:0)+' KM');
  careerSetText('statSprints',String(careerData.sprints));
- careerSetText('statRings',String(careerData.rings));
+ careerSetText('statRings',String(careerData.shortcuts));
  careerSetText('statPerfects',String(careerData.perfects));
  careerSetText('statTopSpeed',Math.floor(careerData.topSpeed)+' KM/H');
  careerSetText('statBoost',Math.floor(careerData.boostSeconds)+' 秒');
@@ -267,7 +270,7 @@ function startDailyChallenge(){
  const solo=daily.mode==='trial';
  closeDriverProfile();
  if(timeTrial!==solo)selectMode(solo);
- if(track!==daily.track)selectCourse(daily.track);
+
  labels();render();startRace();
 }
 function installCareer(){

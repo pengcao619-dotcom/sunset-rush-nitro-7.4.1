@@ -1,13 +1,13 @@
 // Editor and race share the same DOM and landscape coordinate system. Only
 // normalized preferences are saved; safe insets and collisions are device local.
-const layoutNames={stick:'摇杆',forward:'加速',brake:'刹车',nitro:'氮气',drift:'漂移'};
+const layoutNames={stick:'转向区域',forward:'加速 / 喷气',brake:'刹车 / 漂移',cut:'闪避',jump:'跃车 / 翻滚'};
 const layoutControls={stick,...Object.fromEntries(pedals.map(el=>[el.dataset.action,el]))};
 const layoutIds=Object.keys(layoutNames);
 const layoutMinSize=.5,layoutMaxSize=2;
 function defaultLayout(){
  return {version:1,items:{
-  stick:{x:15,y:76,size:1},forward:{x:78,y:84,size:1},brake:{x:78,y:61,size:1},
-  nitro:{x:90.5,y:61,size:1},drift:{x:90.5,y:84,size:1}
+  stick:{x:15,y:79,size:1},forward:{x:89,y:76,size:1.30},brake:{x:76,y:81,size:1.08},
+  cut:{x:68,y:65,size:.86},jump:{x:78,y:55,size:.89}
  }};
 }
 function readControlLayout(){
@@ -24,7 +24,7 @@ function readControlLayout(){
  }catch{} // Invalid or unavailable storage must not prevent a race.
  return prefs;
 }
-let controlLayout=readControlLayout(),layoutDraft=null,layoutOrigin='',layoutSelected='nitro';
+let controlLayout=readControlLayout(),layoutDraft=null,layoutOrigin='',layoutSelected='forward';
 let layoutBounds,layoutDragging=null,layoutBoxes={},layoutToastTimer;
 function fitControlLayout(){
  layoutDragging=null;
@@ -34,7 +34,7 @@ function fitControlLayout(){
  window.RushMinimap?.resize();window.RushMinimap?.draw(performance.now(),true);
 }
 function layoutDiameter(id,scale){
- const base=id==='stick'?Math.min(W*.24,clamp(H*.34,92,182)):clamp(Math.min(W*.104,H*.185),48,102);
+ const base=id==='stick'?Math.min(W*.245,clamp(H*.425,112,204)):clamp(Math.min(W*.104,H*.185),48,102);
  return Math.min(Math.max(28,Math.round(base*scale)),layoutBounds.right-layoutBounds.left,layoutBounds.bottom-layoutBounds.top);
 }
 // The nearest valid centre is either the requested point or on a boundary
@@ -62,10 +62,9 @@ function paintControl(id,box){
  const el=layoutControls[id];
  el.style.left=box.x+'px';el.style.top=box.y+'px';
  el.style.width=el.style.height=box.r*2+'px';
- el.style.setProperty('--key-label',clamp(box.r*.35,9,21)+'px');
+ el.style.setProperty('--key-label',clamp(box.r*.312,9,19)+'px');
  if(id==='stick'){
   stickPad.classList.toggle('rightHand',box.x>W/2);
-  stick.classList.toggle('highStick',box.y-box.r<layoutBounds.top+34);
  }
 }
 function applyControlLayout(){
@@ -111,7 +110,7 @@ function openLayoutEditor(){
  // The preview is a frozen starting grid, or the actual paused race.
  if(layoutOrigin==='home'){menu=false;race=newRace()}
  panel(null);setState('layout');$('layoutEditor').hidden=false;$('layoutToast').hidden=true;
- fitControlLayout();selectLayoutItem('nitro');
+ fitControlLayout();selectLayoutItem('forward');
  if(layoutOrigin==='home'){showHUD();render()}
 }
 function closeLayoutEditor(save){
@@ -155,6 +154,7 @@ function layoutPointerUp(e){
  layoutDragging=null;
 }
 function installLayout(){
+ for(const key of ['cut','jump'])$('layoutPick').add(new Option(layoutNames[key],key));
  for(const id of layoutIds){
   const el=layoutControls[id];el.dataset.layoutItem=id;
   const handle=document.createElement('span');handle.className='layoutResize';
@@ -177,7 +177,7 @@ function installLayout(){
  $('layoutSave').addEventListener('click',()=>closeLayoutEditor(true));
  $('layoutCancel').addEventListener('click',()=>closeLayoutEditor(false));
  $('layoutReset').addEventListener('click',()=>{
-  layoutDragging=null;layoutDraft=defaultLayout();applyControlLayout();selectLayoutItem('nitro');
+  layoutDragging=null;layoutDraft=defaultLayout();applyControlLayout();selectLayoutItem('forward');
  });
  $('layoutMirror').addEventListener('click',()=>{
   layoutDragging=null;
