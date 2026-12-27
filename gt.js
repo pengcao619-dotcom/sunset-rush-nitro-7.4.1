@@ -172,6 +172,24 @@ function coupe(lite=false){
  function at(z,k){let j=1;while(j<stations.length-1&&stations[j][0]<z)j++;let a=stations[j-1],d=stations[j];return mix(a[k],d[k],clamp((z-a[0])/(d[0]-a[0]),0,1))}
  const axleZ=trafficAxles.map(([z])=>z);
  b.box([0,.235,0],[1.61,.24,4.06],shadow3);b.box([0,.43,.03],[1.59,.39,3.97],rubber);
+ // A roll exposes the floor to the chase camera. Recess the guard plates
+ // between the axles and carry each taillight colour along its side rail.
+ if(!lite){
+  b.box([0,.104,.04],[1.28,.036,3.83],carbon);
+  b.box([0,.077,.02],[.32,.025,3.28],satin);
+  for(const s of sides){
+   const strip=surface(s>0?0x28daff:0xff2262,1,10);
+   b.box([s*.58,.072,.03],[.074,.04,3.65],alloy);
+   b.box([s*.58,.049,.03],[.046,.012,3.36],strip);
+   b.box([s*.766,.1,0],[.21,.042,1.89],satin);
+   for(let i=0;i<3;i++){
+    const z=i*.41-.45;
+    b.facet([[0,.058,z-.24],[s*.44,.058,z],[s*.44,.058,z+.093],[0,.058,z-.128]],i===1?iceLed:strip);
+    b.box([s*(.17+i*.135),.066,1.43],[.033,.047,.83],alloy);
+   }
+   for(const z of axleZ)b.rod([s*.47,.118,z],[s*.79,.346,z],.052,satin,6);
+  }
+ }
  for(const s of sides){
   const S=pts=>pts.map(([x,y,z])=>[s*x,y,z]);
   const tube=(pts,r,m,n=15)=>b.pipe(S(pts),r,m,lite?5:n,lite?4:7);

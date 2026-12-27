@@ -22,15 +22,12 @@
 #hud #notice{top:max(calc(22.25 * var(--u)),calc(var(--top) + var(--round) + 51px));font-size:clamp(13px,calc(3.6 * var(--u)),21px)}
 #game.short #bend{font-size:12px;top:calc(var(--top) + var(--round) + 14px);padding:3px 9px;gap:4px}
 #game.short #notice{top:calc(var(--top) + var(--round) + 37px)}
-#hud.canDrift #controls [data-action=drift]:not(.pressed){color:#ffefac;outline:2px solid #ffe36e;outline-offset:2px;box-shadow:0 0 15px #ffb6368f,inset 0 0 12px #ffd33b6b}
-#hud.charged #controls [data-action=drift]{outline:2px solid #fff9df;outline-offset:2px;box-shadow:0 0 16px #ffb634be}
 #game #driftMeter{white-space:nowrap;text-shadow:0 1px 4px #080922;padding:5px 9px 7px;background:#0b122bd9;border-radius:8px;min-width:calc(1.35 * var(--pedal));pointer-events:none}
 #driftAngle{font:italic 900 1.2em var(--num);color:white;display:inline-block;min-width:2.2em;margin-right:.36em;text-align:left;font-variant-numeric:tabular-nums}
 #driftMeter>div{position:relative}
-#driftExtra{position:absolute;inset:0;background:linear-gradient(90deg,#14bed2,#9dfcfc);transform-origin:left;box-shadow:0 0 8px #4ee4ff}
+#driftExtra{position:absolute;inset:0;background:linear-gradient(90deg,#ff49ba,#ffbaff);transform-origin:left;box-shadow:0 0 8px #ff4ec7}
 #hud.charged #driftLabel{color:#fff8bf}
-#hud.deepSlide #driftLabel{color:#88ffff}
-#hud.deepSlide #controls [data-action=drift]{color:#062b41;background:#7effff;outline-color:#bfffff;box-shadow:0 0 18px #4ffaffaf}
+#hud.deepSlide #driftLabel{color:#ffadf8}
 #game.narrow #driftMeter,#game.square #driftMeter{min-width:0;font-size:11px;padding:4px 6px 6px;margin-right:calc(1.06 * var(--pedal))}
 #game.square #driftMeter{right:max(var(--padR),var(--sideSpace));margin-right:0;bottom:calc(max(var(--bt),var(--bottomSpace)) + var(--pedal) * 2 + 22px)}
 #pause{position:relative}
@@ -53,14 +50,14 @@
 #stickPad{position:absolute;pointer-events:auto;left:calc(-1 * max(var(--padL),var(--sideSpace)));bottom:calc(-1 * max(var(--bt),var(--bottomSpace)));width:calc(50 * var(--v));height:calc(100 * var(--u));touch-action:none;cursor:grab}
 #stickPad:active{cursor:grabbing}
 #stickPad *{pointer-events:none}
-#joystick{position:absolute;bottom:max(var(--bt),var(--bottomSpace));left:max(calc(6.6 * var(--v)),var(--padL));width:var(--stick);height:var(--stick);border-radius:50%;box-shadow:0 5px 16px #070f2969,inset 0 0 14px #daeaff26;background:radial-gradient(circle,#09132670 36%,#0b1635ac 60%,#253858bb);color:#f8fbff;--ring:#86f7ff}
-.compass{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.3;stroke-linecap:round;stroke-linejoin:round}
-.compass .fwd{stroke:#89fcff}.compass .rev{stroke:#ffdbaf}
-#stickKnob{position:absolute;left:32.5%;top:32.5%;width:35%;height:35%;border:1.5px solid #f3f8ffc9;box-shadow:0 3px 6px #090e2299,inset 0 1px 4px #fff8;border-radius:50%;background:linear-gradient(155deg,#b1c3e0,#51668c 51%,#273557);display:grid;place-items:center;transition:transform 210ms cubic-bezier(.2,.65,.3,1)}
-#stickKnob i{height:68%;width:68%;border-radius:50%;background:linear-gradient(#19234555,#7289aa77);box-shadow:inset 0 1px 3px #151b36ad,0 1px 1px #ffffff61}
-#joystick.engaged{box-shadow:0 0 0 1px var(--ring),0 0 17px #64eeff35,inset 0 0 17px #8de9ff55}
-#joystick.engaged #stickKnob{transition:none;background:linear-gradient(160deg,#faffff,var(--ring) 62%,#396386);border-color:#fffe}
-#joystick[data-gear=R]{--ring:#ffae79}
+#joystick{position:absolute;color:#fff}
+.steerWing{position:absolute;top:28%;height:44%;width:46%;display:grid;place-items:center;border:1.5px solid #e1f9ff99;background:linear-gradient(#1e3559bc,#09152ee8);box-shadow:inset 0 1px 5px #9aeaff33,0 4px 12px #070f2957}
+.leftWing{left:1%;border-radius:50% 25% 25% 50%}
+.rightWing{right:1%;border-radius:25% 50% 50% 25%}
+.steerWing .icon{width:54%;height:54%;stroke-width:4}
+#joystick[data-turn=left] .leftWing,#joystick[data-turn=right] .rightWing{border-color:#a7ffff;color:#041727;background:linear-gradient(#caffff,#58dcff);box-shadow:0 0 15px #42ddff70}
+#stickKnob{position:absolute;left:44%;top:65%;height:2%;width:12%;background:#95ffff;border-radius:4px;opacity:0;transition:opacity .15s}
+#joystick.engaged #stickKnob{opacity:1}
 #hud #moveHint{position:absolute;top:calc(var(--top) + var(--round) + 11px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#e0ffff;font:750 clamp(12px,calc(3.25 * var(--u)),17px)/1.45 var(--sans);padding:4px 13px;background:#081535ce;border:1px solid #a8ffff47;border-radius:10px;letter-spacing:.035em}
 #hud #bend:has(#pace:not([hidden])){padding:3px 4px 3px 9px;gap:6px;box-shadow:0 2px 10px #06102066}
 #pace{display:inline-flex;align-items:baseline;gap:.32em;font-style:normal;padding:.28em .58em;border-radius:6px;color:#19182b;background:#ffda74;line-height:1}

@@ -1,22 +1,58 @@
 # Sunset Rush Nitro — 7.4.1 Performance Edition
 
-**落日飞驰 · 氮气轰鸣** is a touch-friendly, single-player browser racing game
-with 13 themed routes, configurable handling and graphics, and a Three.js/WebGL 2
-rendering pipeline. This source release corresponds to the **7.4.1 performance
-optimization** work; it is not the separate Android 7.4.0 package.
+**落日飞驰 · 星港不夜城** is a standalone WebGL 2 racing game for desktop
+and landscape touch screens. The sole course is Starport, a 4.5 km city
+circuit with 20 main-road bends and a high shortcut reaching 63 m. A race lasts
+three laps, covering 13.5 km on the main road.
 
 ## Play
 
-[Play the standalone build](SunsetRush-Nitro-7.4.1-performance.html) in a modern
-browser with WebGL 2. On Android, rotate to landscape for the intended layout.
-You can also [play the source entry page](game.html), which uses the pinned
-Three.js dependency from `node_modules` after installing dependencies. For local
-source use, run `npm ci && npm run build` or serve the folder with
-`python3 -m http.server 8000`.
+Open [the standalone build](SunsetRush-Nitro-7.4.1-performance.html) or
+double-click [启动.cmd](启动.cmd) on Windows. Choose 8 车竞速 to race seven
+rivals in traffic or 单人计时 for a clear road and a gold pace marker.
+Narrow desktop panes use a stacked menu. On phones, rotate to landscape.
+Each mode saves new times for the redesigned circuit. Medals, driver
+progress and preferences carry over from the previous 4.5 km layout.
 
-The HTML is a standalone build. It includes the game code and visual assets, but
-**does not include third-party songs or an online music catalogue**. Engine and
-racing sound effects are synthesized by the game and remain available.
+- Choose 路段练习 to try a bridge or the first right turn without
+  affecting records or career progress. Press R to restart the section
+  or pause and select 重新开始. After each run you can pick another section.
+- Drive with WASD or the arrow keys. Press Shift for nitro, Q / E to dodge
+  and F to jump. Esc pauses. On a phone, tap 加速 once for automatic
+  throttle. The same button then triggers nitro. Steer with the left pad.
+- Enter a main-road bend at 105 km/h or more. Steer into it and hold
+  Space or the brake. Braking is the slide action. The rear wheels turn
+  outward as the nose holds its line. Hold the direction to tighten the arc, ease off
+  to widen it, or lift the throttle to shorten the slide. Keep the brake
+  held through an S bend and steer with the next turn to link the slides.
+- Release the brake on gold sparks for a 0.84-second boost or pink sparks
+  for a 1.62-second boost and one cell of nitro. Steering corrections and
+  impacts preserve earned sparks. Short slides also recover some nitro.
+- The camera pulls back 185 m before each fork. Follow blue signs for
+  the main road and its two nitro pads. Follow green arrows to take a
+  shortcut. Move 1.35 m toward the green lane by the gate, or steer
+  into it from the middle during the next 18 m.
+- Steer right after the Ferris wheel for the 68 m jump at 180 km/h.
+  Take the left fork after the bay bridge for the 48 m jump at 155 km/h.
+  Release steering and hold the accelerator on the bridge. The final
+  72 m of orange pavement help slower cars reach takeoff speed.
+  All six shortcuts together save about 362 m over three laps.
+- Both landing decks are 11.24 m wide. The white needle predicts where
+  the car will land if you release steering. Land in the green zone to
+  cross safely. The bright centre awards a 0.72-second boost. Press F
+  or tap 跃车 within 0.56 seconds of takeoff to roll for a 1.35-second
+  boost. Rolling reduces steering authority. A short jump or a landing
+  outside the deck sends the car back to the main route.
+- Tap nitro again in the yellow window to spend a second cell. A perfect
+  shift in the purple zone adds another 0.30 seconds. Drafting, brake-induced sliding,
+  clean passes and pickups replenish nitro.
+- Rivals contest shortcuts, draft, jump and boost out of corners. A red
+  diamond warns of an aggressive move. Select 高手 in 设置 → 驾驶偏好 →
+  对手难度 for a faster field on the next grid.
+- Music starts by default, on first input if the browser blocks autoplay.
+  Open 车载歌单 to select one of three original 80-second tracks. Press N
+  during a race to skip. Race pause also pauses the music. Settings
+  provide independent music and effects volume controls.
 
 ## Build from source
 
@@ -28,29 +64,31 @@ npm run build
 ```
 
 This writes `SunsetRush-Nitro-7.4.1-performance.html` in the project root.
-The build only reads files in this repository and the pinned dependencies; it
-never reads or packages a user's music library. The standalone build is ignored
-by Git so it can be regenerated locally.
+The build uses the local game assets and pinned dependencies. The repository tracks the
+standalone build. Rebuild after editing the [HTML template](game.html),
+JavaScript, CSS or assets.
 
 ## Tests
 
+For the current driving model and course data, run
+
 ```sh
-npm test
+node physics-test.cjs
+node traffic-test.cjs
 ```
 
-The suite covers the optimization logic, post-processing pipeline, route/physics
-logic, themed scenery, and source/build wiring. Several checks are source-level
-or use stubbed Three.js objects; they are **not** measurements of device FPS,
-GPU frame time, thermals, or visual quality. Browser/WebGL integration checks
-may require a local Chromium/Playwright installation and are not represented as
-passing here.
+The driving checks include all six gap crossings, missed landings,
+late entries at nitro speed, rear steering, linked slides, stored boosts and
+rival tactics. Traffic checks include vehicle mesh validation. Historical performance comparisons in `npm test`
+require snapshots under `backups/` that are absent from this workspace.
 
 ## Source map
 
-- `game.html` and the root-level JavaScript/CSS modules are the editable source.
-- `assets/` and `cards/` contain the local visual assets used by the game.
-- `SunsetRush-Nitro-7.4.1-performance.html` is the ready-to-play, standalone
-  distribution build. Rebuild it with `npm run build`.
+- `game.html` and root JavaScript and CSS modules are the editable source.
+- `assets/` contains the textures. `音乐/` contains the three MP3s used
+  for the standalone build. `音乐/原声/` holds the source recordings.
+- `历史版本/` preserves the earlier multi-course source snapshot.
+- [ABOUT.md](ABOUT.md) lists the main files and folders in Chinese.
 
 ## 7.4.1 performance notes
 
@@ -74,12 +112,10 @@ Original project code in this release is offered under
 project authors are entitled to license. Third-party dependencies remain under
 their own licenses; see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
-The included texture and route-card files are project assets used by this game;
-no third-party music recordings are included. The 7 local audio files from the
-private working copy were deliberately excluded because public redistribution
-rights could not be confirmed. Please do not add songs, commercial recordings,
-brand logos, or other third-party material unless you have the required rights
-and document them separately.
+The current build embeds three original Sound tracks, 霓虹点火, 潮汐航线
+and 极限追击. The older private music library is excluded. Keep third-party
+material out of public distributions unless you have permission and record
+the applicable terms.
 
 ## Contributions
 

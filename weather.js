@@ -28,8 +28,20 @@ const WEATHER_SEQUENCES={
  orbit:['night','cloudy','rain','storm','night','fog'],
  pyramid:['sunset','clear','cloudy','fog','sunset']
 };
+// The renderer and the fixed-step driving model must agree on the same
+// weather slot, including courses with their own sequence such as the fjord.
+function weatherAt(time,course,pref='auto'){
+ if(pref!=='auto'&&WEATHER_MODES[pref])return pref;
+ const seq=course?.weather||WEATHER_SEQUENCES[course?.theme]||WEATHER_SEQUENCES.coast;
+ return seq[Math.floor(Math.max(0,time)/58)%seq.length];
+}
+function roadMoisture(time,course){
+ const mode=weatherAt(time,course,typeof drivePrefs==='undefined'?'auto':drivePrefs.weather);
+ // Fog and overcast skies add sheen but no standing water.
+ return Math.max(0,(WEATHER_MODES[mode].wet-.22)/.78);
+}
 function createWeather(){
- let pref='auto',current=null,lastTime=null,lightning=0,nextBolt=0,lastTarget='',lastTheme='';
+ let pref='auto',current=null,lastTime=null,lightning=0,nextBolt=0,lastTarget='',lastRoute;
  const fields=['cloud','rain','storm','fog','night','sun','wet','exposure','sat','temp','wind'];
  function setPreference(next){
   if(next===pref)return;
@@ -37,32 +49,27 @@ function createWeather(){
   if(pref!=='auto'&&!WEATHER_MODES[pref])pref='auto';
  }
  function update(time,route,menu=false){
-  const theme=route?.theme||'coast',baseNight=route?.night?1:0;
-  let targetName;
-  if(pref==='auto'){
-   const seq=WEATHER_SEQUENCES[theme]||WEATHER_SEQUENCES.coast;
-   const slot=58;
-   targetName=seq[Math.floor(Math.max(0,time)/slot)%seq.length];
-  }else targetName=pref;
+  const baseNight=route?.night?1:0;
+  const targetName=weatherAt(time,route,pref);
   const target=WEATHER_MODES[targetName]||WEATHER_MODES.clear;
   if(!current){
    current={};for(const k of fields)current[k]=target[k];
    current.night=Math.max(baseNight,target.night);
   }
   const dt=lastTime==null?0:Math.max(0,Math.min(.1,time-lastTime));
-  const reset=time<lastTime-0.001||theme!==lastTheme;
+  const reset=time<lastTime-0.001||route!==lastRoute;
   if(reset){
    for(const k of fields)current[k]=target[k];
    current.night=Math.max(baseNight,target.night);
    lightning=0;nextBolt=time+5+Math.random()*4;lastTarget=targetName;
-  }else if(targetName!==lastTarget||theme!==lastTheme){
+  }else if(targetName!==lastTarget){
    lastTarget=targetName;
   }else{
    const rate=menu?4.2:1.08;
    const k=1-Math.exp(-dt*rate);
    for(const key of fields)current[key]+=(target[key]-current[key])*k;
   }
-  lastTime=time;lastTheme=theme;
+  lastTime=time;lastRoute=route;
   // Lightning belongs to the storm cell only. It decays fast and is exposed as
   // a separate flash value so post and sky can use it without changing exposure.
   if(current.storm>.55&&time>nextBolt){
@@ -79,11 +86,11 @@ function createWeather(){
   return out;
  }
  function snap(time,route){
-  const theme=route?.theme||'coast',baseNight=route?.night?1:0;
-  const targetName=pref==='auto'?((WEATHER_SEQUENCES[theme]||WEATHER_SEQUENCES.coast)[Math.floor(Math.max(0,time)/58)%((WEATHER_SEQUENCES[theme]||WEATHER_SEQUENCES.coast).length)]):pref;
+  const baseNight=route?.night?1:0;
+  const targetName=weatherAt(time,route,pref);
   const target=WEATHER_MODES[targetName]||WEATHER_MODES.clear;
   current={};for(const k of fields)current[k]=target[k];current.night=Math.max(baseNight,target.night);
-  lastTime=time;lastTarget=targetName;lastTheme=theme;lightning=0;nextBolt=time+9;
+  lastTime=time;lastTarget=targetName;lastRoute=route;lightning=0;nextBolt=time+9;
  }
  return {setPreference,update,snap,get preference(){return pref},get mode(){return pref}};
 }

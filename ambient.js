@@ -222,7 +222,7 @@ void main(){
   const {race,pos,at,time,f,ratio,quality,theme,seed,menu}=opts;
   const stateKey=theme+'/'+quality;
   if(stateKey!==lastKey){lastKey=stateKey;build(theme,seed,quality);lastTime=null}
-  const show=!menu&&!!race;
+  const show=!menu&&!!race&&theme!=='starport';
   for(const name of ['normal','glow'])layers[name].points.visible=show&&layers[name].parts.length>0;
   if(!show)return;
   let dt=lastTime==null?0:time-lastTime;

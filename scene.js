@@ -10,85 +10,214 @@ const $=id=>{
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t, PI=Math.PI, TAU=2*PI;
 function rand(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
-const tracks=[
- {name:'落日海岸',km:2.4,grade:'入门',seed:151,sky:['#201957','#6c3aa1','#d55e9a','#ff795f','#ffd383'],sun:['#fffac0','#ffdb40','#ff7852'],mount:['#db638b','#98447e','#492f67'],water:['#e56784','#673c85','#152250'],lamp:'#ffb54a',bends:[[250,505,.85],[610,870,-.78],[990,1290,.89],[1360,1590,-.76],[1700,1890,-.7],[1990,2250,.75]]},
- {name:'蓝湾夜航',km:3.2,grade:'进阶',seed:503,sky:['#080f35','#242268','#3c47a1','#777de1','#e593e9'],sun:['#ffffff','#c3fcff','#7fceff'],mount:['#686cc9','#464492','#222557'],water:['#8468ec','#3f51a4','#091840'],lamp:'#58faff',bends:[[180,475,-1],[545,790,1],[830,1010,-.96],[1090,1390,.84],[1510,1730,1.07],[1800,2100,-1.1],[2200,2450,-.8],[2500,2740,1],[2790,3050,-1]]},
- {name:'赤焰山脊',km:4.0,grade:'挑战',seed:952,sky:['#281848','#853456','#dc443e','#fb8f37','#ffdc84'],sun:['#ffffe0','#fff4a3','#ffa229'],mount:['#e86b4d','#a1414e','#512237'],water:['#bb4a37','#612440','#24132b'],lamp:'#ffc952',bends:[[200,410,1],[450,720,-1.1],[745,950,1.18],[1000,1270,1.03],[1310,1580,-1.18],[1680,1890,1.06],[1910,2130,-1.22],[2170,2340,.86],[2420,2670,-1.1],[2710,2930,1.16],[3000,3270,-1.1],[3300,3480,.95],[3510,3860,1.23]]}
-];
-// Keep the three legacy record IDs stable. Each bend is [entry m, exit m, signed curvature].
-for(const [i,r] of tracks.entries())Object.assign(r,{tier:i,theme:['coast','bay','desert'][i],night:i===1,tag:['舒缓长弯','连续 S 弯','急弯穿山'][i]});
+const tracks=[];
+const turnScale=.00362;
 function addCircuit(name,theme,tier,km,tag,seed,sky,mount,water,lamp,bends,night=false){
  const colours=s=>s.split(' ').map(hex=>'#'+hex);
  const skySet=colours(sky);
  tracks.push({name,theme,tier,km,tag,seed,grade:['入门','进阶','挑战'][tier],sky:skySet,mount:colours(mount),water:colours(water),lamp:'#'+lamp,bends,night,sun:night?['#ffffff','#dbffff','#89eaff']:['#ffffea','#fff4bc',skySet[4]]});
 }
-addCircuit('樱花川堤','sakura',0,1.8,'漂移练习',316,'713f91 cb72a3 ffa4ad ffccc3 ffeac6','eb90a5 b76a95 643d72','fca2b2 93537e 38224c','ffc894',[[170,430,-.71],[560,860,.74],[945,1170,-.8],[1300,1580,.72]]);
-addCircuit('风车牧场','wind',0,2.1,'高速直道',426,'1264af 228acb 4dbfe8 9de1ec fff6bf','85bbab 468e81 206065','cbdf71 699b48 1e5141','fddb6b',[[300,555,.69],[675,905,.73],[1240,1500,-.79],[1570,1790,.8]]);
-addCircuit('云端空港','cloud',0,2.6,'双连弯',581,'313eaa 457be6 66b6ff b8dcff ffe3b6','9fb4ec 788acc 5860a4','fefbe9 aebde9 5b5ba8','5effee',[[190,455,.81],[515,745,-.77],[947,1220,-.8],[1310,1545,.87],[1800,2050,.78],[2120,2390,-.84]]);
-addCircuit('雪松山谷','snow',1,2.8,'雪岭回旋',645,'245988 438cc5 7dbbe8 bedaf8 ffe6d5','95bbdc 638cbb 345880','fefeff abcce9 456294','81fbff',[[190,450,-.99],[515,755,-.87],[840,1080,1.02],[1140,1470,-1],[1620,1850,.89],[1930,2140,-.98],[2240,2590,1.07]]);
-addCircuit('竹影水镇','bamboo',1,3.1,'左右折返',763,'12495b 217c89 66b3b1 b6daba fcf1bd','71a8a0 427b76 1d5055','a9e4cf 43887e 113844','ffae50',[[205,396,.87],[460,640,-.97],[765,1070,1.03],[1150,1380,-.93],[1440,1660,1.1],[1740,2010,-1],[2100,2320,-.99],[2450,2670,1],[2760,2950,-.86]]);
-addCircuit('霓虹货港','port',1,3.5,'港口连弯',816,'060d2c 151653 443590 135a96 25c2bd','6456a6 323472 131737','139fba 19387a 08142b','ed68ff',[[215,535,1.02],[630,847,-.98],[980,1180,.91],[1230,1450,-.95],[1540,1810,1.12],[1990,2220,-.98],[2320,2600,-1.08],[2670,2870,.93],[2950,3140,-.96],[3180,3390,1.01]],true);
-addCircuit('熔岩裂谷','lava',2,3.4,'短距急弯',945,'180f31 3e1939 97283e f75422 ffad44','bf3c27 762433 33132c','ff9029 f83e13 400d23','ff7624',[[174,381,-1.2],[416,630,1.24],[671,876,-1.22],[937,1120,1.16],[1190,1385,1.04],[1460,1680,-1.25],[1710,1940,1.18],[2060,2240,-1.14],[2280,2465,1.25],[2520,2740,-1.23],[2800,3040,-1.18],[3065,3280,1.16]],true);
-addCircuit('极光冰原','aurora',2,4.2,'长弯接短弯',1013,'050828 101852 143773 087d86 6bf8ce','388796 1b567e 152755','66e9eb 2c7eb7 101e51','2cffe7',[[205,592,-1.13],[650,815,1.09],[843,1032,-1.17],[1090,1425,1.15],[1480,1690,1.21],[1785,2010,-1.19],[2060,2275,.98],[2320,2685,-1.17],[2770,2970,1.23],[3020,3250,-1.16],[3330,3670,1.16],[3720,3870,-1.2],[3900,4090,1.26]],true);
-addCircuit('星环天城','orbit',2,4.8,'耐力挑战',1201,'090624 261341 56247e 9539a6 ec809f','af429a 5f347c 281a56','df60ad 4e256c 151344','a986ff',[[180,465,1.2],[502,675,-1.24],[740,930,1.17],[1015,1290,1.27],[1330,1530,-1.17],[1570,1760,1.29],[1815,2100,-1.21],[2180,2400,-1.14],[2450,2740,1.08],[2790,3000,-1.24],[3060,3250,1.2],[3310,3510,-1.16],[3560,3860,1.26],[3910,4160,-1.22],[4240,4430,1.16],[4460,4660,-1.22]],true);
-// The pyramid course keeps a long straight in every lap. The skyway ramp climbs
-// the outer face of a 140 m pyramid, crosses the top deck and glides back down.
-addCircuit('金字塔','pyramid',2,2.8,'冲顶滑翔',1407,'2b1a4d 7a3f66 d97952 ffb35c ffe6a8','e0a05a b06b4a 6b3b3c','d8a45e 9b6a45 4a2b31','ffc45c',[[140,430,.92],[480,760,-.96],[810,1080,1.02],[1130,1390,-.9],[1880,2120,.94],[2170,2400,-.98],[2450,2660,.9]]);
-// Keep the legacy route themes, then tile each distinct source layout into a
-// 14.5 km marathon. Mirroring alternate sections keeps the skyline varied while
-// preserving heading changes, quarter turns and the finish straight.
-const turnScale=.00362,MARATHON_METRES=14500;
-for(const t of tracks){
- const n=t.bends.length,pairs=t.km>=4?3:2,chosen=new Set();
- for(let i=0;i<pairs;i++){
-  const lo=Math.floor(n*i/pairs),hi=Math.floor(n*(i+1)/pairs);
-  const span=t.bends.slice(lo,hi).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];
-  chosen.add(span);
+// The scenery script uses the original survey stations. Physics, gates
+// and the navigation system all use race metres.
+const PORT_SCALE=1.25,PORT_LENGTH=3600*PORT_SCALE;
+const station=x=>x*PORT_SCALE;
+const portCorners=[
+ [385,562,90,38],
+ [612,700,-44,20],[716,892,88,32],[908,996,-44,20],
+ [1024,1092,26,17],[1100,1168,-26,17],
+ [1208,1428,148,48],[1472,1628,-64.751350765,32],
+ [1656,1724,24,16],[1736,1860,-48,24],[1872,1940,24,16],
+ [1964,2056,48,20],[2068,2244,-96,34],[2256,2348,48,20],
+ [2396,2584,104.858663302,36],
+ [2846,2974,56,28],[2986,3080,-39,20],[3094,3218,53,23],
+ [3230,3322,-32,19],[3334,3454,43.892687463,24]
+];
+addCircuit('星港不夜城','starport',1,PORT_LENGTH/1000,'城市夜赛',2941,
+ '11144d 283286 3471be 986fb9 ff9c87','484e96 233966 19123a','1574bb 153588 090e3c','6efaff',
+ portCorners.map(([a,b,deg,ramp])=>[station(a),station(b),deg*PI/(180*turnScale*station(b-a-ramp)),station(ramp)]),true);
+const starport=tracks[tracks.length-1];
+Object.assign(starport,{
+ biome:14,weather:['night'],
+ districts:[[0,'星港大道'],[358,'摩天轮湾'],[675,'云顶高架'],[1017,'星海隧道'],
+  [1320,'滨海回旋'],[1620,'凌波大桥'],[1950,'流光广场'],[2310,'云端匝道'],
+  [2580,'极光之门'],[2870,'灯市长街'],[3427,'终点看台']],
+ pickups:[[103,1],[713,0],[877,2],[1035,1],[1470,0],[1914,2],[2070,2],[2235,0],[2830,1],[3225,0],[3500,2]],
+ shortcuts:[
+  createFork(612,996,1,334.5596,'云顶天桥',28,148,136,
+    {lip:166,span:68,min:180,drop:4,flare:1.8,base:60},[[50,138,46,60],[290,359,59,46]]),
+  createFork(1964,2348,-1,326.9785,'水岸栈道',26,154,133,
+    {lip:178,span:48,min:155,drop:.8,flare:1.8,base:0},[[48,132,9,0],[132,278,0,0],[278,415,2,9]])
+ ]
+});
+for(const list of [starport.pickups,starport.districts])for(const row of list)row[0]=station(row[0]);
+// Curved approaches meet straight, parallel lips. Distance is measured on
+// the deck, so launch speed and flight range use the same metre scale.
+function createFork(a,b,side,span,name,width,entry,exit,gap,grades){
+ const chord=station(span),n=Math.ceil(chord),path=[],ds=chord/n;
+ let length=0;
+ for(let i=0;i<=n;i++){
+  const u=i*ds,back=u>chord-exit,run=back?exit:entry;
+  const l=back?chord-u:u,t=Math.min(l/run,1)*PI;
+  const delta=side*width*.5;
+  const x=delta*(1-Math.cos(t));
+  const slope=delta*PI/run*Math.sin(t)*(back?-1:1);
+  const accel=delta*(PI/run)**2*Math.cos(t)*clamp(Math.min(l,run-l)/12,0,1);
+  if(i)length+=Math.hypot(ds,x-path[i-1].x);
+  path.push({x,u,h:Math.atan(slope),d:length,turn:accel/(1+slope*slope)**1.5/turnScale});
  }
- const sourceBends=t.bends.flatMap(b=>{
-  if(!chosen.has(b))return [b];
-  const [a,z,v]=b,gap=Math.max(36,Math.min(54,(z-a)*.17)),length=(z-a-gap)/2,ramp=length*.18;
-  const peak=Math.sign(v)*PI/(2*turnScale*(length-ramp));
-  return [[a,a+length,peak,ramp],[z-length,z,-peak,ramp]];
+ gap.far=gap.lip+gap.span;
+ gap.duration=gap.span*3.6/gap.min;
+ gap.gravity=20;
+ gap.up=.5*gap.gravity*gap.duration-gap.drop/gap.duration;
+ gap.rise=gap.up*3.6/gap.min*14;
+ gap.landing=gap.base+gap.rise-gap.drop;
+ // Keep the receiver at the airborne landing height until the surveyed
+ // profile starts again. Without this bridge, the deck fell back to the
+ // zero-height fallback between the far lip and the next grade row.
+ const nextGrade=grades.find(row=>row[0]>=gap.far);
+ gap.receiverEnd=nextGrade?.[0]??gap.far;
+ if(nextGrade)nextGrade[2]=gap.landing;
+ return {start:station(a),end:station(b),side,name,path,length,grades,gap};
+}
+function forkPose(b,d,out={}){
+ const pts=b.path;
+ let i=0,j=pts.length-1;
+ while(j-i>1){const mid=(i+j)>>1;if(pts[mid].d<=d)i=mid;else j=mid}
+ const a=pts[i],c=pts[j],f=clamp((d-a.d)/(c.d-a.d),0,1);
+ out.x=mix(a.x,c.x,f);out.u=mix(a.u,c.u,f);out.h=mix(a.h,c.h,f);out.turn=mix(a.turn,c.turn,f);
+ return out;
+}
+const forkSavings=b=>Math.round(b.end-b.start-b.length);
+const portLap=z=>Math.floor(z/PORT_LENGTH);
+const FORK_LEAD=185,FORK_LANE=1.35,FORK_GRACE=18;
+// A driver can still choose the green lane while the roads share pavement.
+// Keep the main route as the default if the wheel stays centred.
+function gateChoice(b,r,d){
+ if(d<=0&&linedUp(b,r.x))return true;
+ if(r.rival||d>FORK_GRACE||r.drifting||r.brake||r.jumping)return false;
+ const toward=(Number(keys.right)-Number(keys.left))*b.side;
+ return toward>.22&&r.steer*b.side>.18&&r.x*b.side>-.32;
+}
+function easeFork(t){
+ t=clamp(t,0,1);
+ return t*t*(3-2*t);
+}
+// Keep the lens moving continuously across both exits, including the
+// main road. Open it a little again as the two streams meet.
+function forkView(r){
+ if(!r)return null;
+ const b=r.shortcut||route.shortcuts?.find(b=>r.z>=b.start-FORK_LEAD&&r.z<b.end+65);
+ if(!b)return null;
+ const d=r.z-b.start,remaining=b.end-r.z;
+ const entry=easeFork(d<0?(FORK_LEAD+d)/130:1-d/130);
+ const merge=.46*easeFork(remaining>0?1-remaining/95:1+remaining/65);
+ // Light up only on the green lane or once committed. Steering intent
+ // alone can disappear before crossing the gate when the driver lets go.
+ return {b,strength:entry+merge,approach:d<0,aligned:!!r.shortcut||linedUp(b,r.x)};
+}
+const portMetres=z=>((z%PORT_LENGTH)+PORT_LENGTH)%PORT_LENGTH;
+// Keep race progress in main-line metres, even on the shorter deck. The
+// mouths retain a 1:1 scale so merging and reversing don't jump the car.
+function scaleFork(d,from,to){
+ const mouth=40;
+ if(d<=mouth)return d;
+ if(d>=from-mouth)return to-(from-d);
+ return mouth+(d-mouth)*(to-2*mouth)/(from-2*mouth);
+}
+const deckDistance=(b,z)=>scaleFork(z-b.start,b.end-b.start,b.length);
+const deckProgress=(b,d)=>b.start+scaleFork(d,b.length,b.end-b.start);
+// At either mouth the two ribbons initially share asphalt. Tabulate their
+// lateral separation at 1 m intervals using each path's tangent. The table
+// is shared by all three laps and by physics, radar and AI.
+const MOUTH=40;
+for(const b of starport.shortcuts){
+ b.offsets=[1,-1].map(sign=>{
+  const offsets=[0],start=sign>0?b.start:b.end;
+  let heading=0,mainX=0;
+  for(let d=1;d<=MOUTH;d++){
+   const step=sign*turnScale*curve(start+sign*(d-.5),starport.bends);
+   mainX+=sign*Math.sin(heading+step*.5);heading+=step;
+   offsets.push(forkPose(b,sign>0?d:b.length-d).x-mainX);
+  }
+  return offsets;
  });
- const sourceLength=t.km*1000,laps=Math.max(1,Math.round(MARATHON_METRES/sourceLength));
- const lapLength=MARATHON_METRES/laps,stretch=lapLength/sourceLength;
- // Fit each repeated section within 16% of its original scale; no empty extension.
- if(stretch<.88||stretch>1.16)throw new RangeError(`${t.name}: marathon scale ${stretch} is too large`);
- t.sourceKm=t.km;t.laps=laps;t.km=MARATHON_METRES/1000;t.bends=[];
- for(let lap=0;lap<laps;lap++){
-  const offset=lap*lapLength,mirror=lap%2?-1:1;
-  for(const b of sourceBends){
-   const [a,z,v,ramp]=b,start=offset+a*stretch,end=offset+z*stretch,width=z-a;
-   if(Number.isFinite(ramp)){
-    t.bends.push([start,end,mirror*v/stretch,ramp*stretch]);
-   }else{
-    // Legacy curves use a fixed 63 m ramp in curve(); retain that same ramp
-    // and adjust signed curvature so their integrated turn angle is unchanged.
-    const oldRamp=63,newWidth=width*stretch;
-    if(newWidth<=2*oldRamp)throw new RangeError(`${t.name}: bend too short after fitting`);
-    t.bends.push([start,end,mirror*v*(width-oldRamp)/(newWidth-oldRamp)]);
-   }
+}
+function mouthOffset(v){
+ const b=v.shortcut;
+ if(!b)return 0;
+ const ahead=v.z-b.start,behind=b.end-v.z;
+ const d=clamp(Math.min(ahead,behind),0,MOUTH);
+ const values=b.offsets[+(behind<ahead)],i=Math.min(MOUTH-1,Math.floor(d));
+ return mix(values[i],values[i+1],d-i);
+}
+const linedUp=(b,x)=>b.side*x>=FORK_LANE;
+function driverCurve(r,z=r.z){
+ if(r.shortcut&&z<r.shortcut.end)return forkPose(r.shortcut,deckDistance(r.shortcut,z)).turn;
+ // Do not arm an early main-road drift while lined up with a bypass.
+ if(z>r.z&&route.shortcuts?.some(b=>r.z<b.start&&z>=b.start&&linedUp(b,r.x)))return 0;
+ return curve(z);
+}
+// The reference plane between the two cut faces is used only to measure
+// vehicle height. There is no mesh or tyre contact in this interval.
+function deckElevation(b,d,slope=false){
+ const g=b.gap;
+ if(d<g.lip-28)return gradeAt(b.grades,d,slope)+(slope?0:.055);
+ if(d<g.lip){
+  const t=(d-g.lip+28)/28;
+  return slope?g.rise*t/14:g.base+g.rise*t*t+.055;
+ }
+ if(d>=g.far){
+  if(d<g.receiverEnd)return slope?0:g.landing+.055;
+  return gradeAt(b.grades,d,slope)+(slope?0:.055);
+ }
+ return slope?-g.drop/g.span:g.base+g.rise-g.drop*(d-g.lip)/g.span+.055;
+}
+// One width profile drives the visible deck, physical rails and landing test.
+// A little shoulder on the approach, then a broad receiver that tapers only
+// after even a double-boosted car has landed.
+const BRIDGE_CENTRE=3.82,BOOST_STRIP=72;
+function deckExtra(b,d){
+ const g=b.gap;
+ if(d<g.far){
+  // Open a short bell mouth to clear the end of the divider as a late
+  // entrant changes lanes at nitro speed, then blend into the run-up.
+  const mouth=1.22*easeFork((d-16)/26)*(1-easeFork((d-45)/37));
+  return mouth+.68*easeFork((d-36)/42);
+ }
+ return g.flare*(1-easeFork((d-g.far-52)/66));
+}
+function deckHalf(b,d){return BRIDGE_CENTRE+deckExtra(b,d)}
+const driverHeight=r=>r.shortcut?deckElevation(r.shortcut,deckDistance(r.shortcut,r.z)):skyHeight(r.z);
+const driverSlope=r=>r.shortcut?deckElevation(r.shortcut,deckDistance(r.shortcut,r.z),true):skySlope(r.z);
+function portLookAhead(r,metres){
+ const b=r.shortcut;
+ if(!b)return portElevation(r.z+metres)-portElevation(r.z);
+ const d=deckDistance(b,r.z),next=d+metres;
+ const height=next<b.length?deckElevation(b,next):portElevation(b.end+next-b.length);
+ return height-deckElevation(b,d);
+}
+// Height and grade in the same coordinates as the road. Flat intervals
+// include the grid and the two junctions at each end of the shortcuts.
+const portGrades=[
+ [336,596,0,46],[668,804,46,25],[804,940,25,46],
+ [1008,1316,46,2],[1464,1632,2,9],
+ [1640,1732,9,23],[1748,1852,23,6],[1868,1944,6,9],
+ [2020,2156,9,30],[2156,2292,30,9],
+ [2356,2580,9,52],[2616,2760,52,20],[2760,2860,20,41],
+ [2860,3114,41,1],[3120,3256,1,16],[3264,3432,16,0]
+];
+function portElevation(distance,slope=false){
+ return gradeAt(portGrades,portMetres(distance)/PORT_SCALE,slope)/(slope?PORT_SCALE:1);
+}
+function gradeAt(grades,z,slope){
+ for(const [a,b,low,high] of grades){
+  if(z<a)return slope?0:low;
+  if(z<b){
+   const t=(z-a)/(b-a);
+   return slope?(high-low)*6*t*(1-t)/(b-a):mix(low,high,t*t*(3-2*t));
   }
  }
-}
-// Five skyways across the 14.5 km pyramid course. Each event starts on the
-// straight after source 1390 m. The road climbs the near face of a truncated
-// pyramid (base half 144 m, top half 14 m, height 140 m) from start to rampEnd,
-// runs flat across the 28 m top deck to launch, then glides 300 m back to the
-// road before the next corner. The margins are 8.7 m and 40.7 m at launch 1551 m.
-// Three energy rings wait along each glide: right, left, then the centre line,
-// so the player can steer through them in the air for an extra nitrogen reward.
-const PYRAMID_BASE=144,PYRAMID_TOP=14,PYRAMID_HEIGHT=140,PYRAMID_FLIGHT=300,PYRAMID_ROAD_HALF=10;
-const PYRAMID_RINGS=[[.28,3.4],[.52,-3.4],[.76,0]];
-const pyramidCourse=tracks.find(t=>t.name==='金字塔');
-if(pyramidCourse){
- const lap=pyramidCourse.km*1000/pyramidCourse.laps,stretch=lap/(pyramidCourse.sourceKm*1000);
- pyramidCourse.pyramids=Array.from({length:pyramidCourse.laps},(_,k)=>{
-  const launch=k*lap+1551*stretch,rampEnd=launch-PYRAMID_TOP*2,start=rampEnd-(PYRAMID_BASE-PYRAMID_TOP);
-  const rings=PYRAMID_RINGS.map(([f,x])=>({z:launch+PYRAMID_FLIGHT*f,x}));
-  return {start,rampEnd,launch,land:launch+PYRAMID_FLIGHT,height:PYRAMID_HEIGHT,base:PYRAMID_BASE,top:PYRAMID_TOP,rings};
- });
+ return slope?0:grades[grades.length-1][3];
 }
 let track=0, route=tracks[0], state='home', race=null, W=1,H=1, menu=true;
 const END=()=>route.km*1000;
@@ -98,46 +227,19 @@ function bendIndex(z,bends=route.bends){
  while(lo<hi){const mid=(lo+hi)>>>1;if(bends[mid][1]<=z)lo=mid+1;else hi=mid}
  return lo;
 }
-function curve(s){
- const b=route.bends[bendIndex(s)];
+function curve(s,bends=route.bends){
+ const b=bends[bendIndex(s,bends)];
  if(!b||s<b[0])return 0;
  const ramp=b[3]||63;
  return b[2]*Math.min(1,(s-b[0])/ramp,(b[1]-s)/ramp);
 }
-// Pyramid skyway: a ramp up the near outer face, a level top deck, then a
-// ballistic glide arc. The pyramid itself is centered under the top deck.
-function pyramidSpot(z){
- const list=route?.pyramids;if(!list)return null;
- for(let i=0;i<list.length;i++){const e=list[i];if(z<e.start)break;if(z<e.land)return e}
- return null;
-}
-function skyLift(z){
- const e=pyramidSpot(z);
- if(!e||z>=e.launch)return 0;
- if(z>=e.rampEnd)return e.height;
- return e.height*clamp((z-e.start)/(e.rampEnd-e.start),0,1);
-}
-function skyFlight(z,e=pyramidSpot(z)){
- if(!e||z<e.launch||z>=e.land)return 0;
- const t=clamp((z-e.launch)/(e.land-e.launch),0,1);
- return e.height*(1-t)*(1+.25*Math.sin(PI*t));
-}
-function skyHeight(z){
- const e=pyramidSpot(z);
- if(!e)return 0;
- return z<e.launch?skyLift(z):skyFlight(z,e);
-}
-function skySlope(z){
- const e=pyramidSpot(z);if(!e)return 0;
- if(z<e.rampEnd)return e.height/(e.rampEnd-e.start);
- if(z<e.launch)return 0;
- const t=clamp((z-e.launch)/(e.land-e.launch),0,1),d=e.height/(e.land-e.launch);
- return -d*((1+.25*Math.sin(PI*t))-(1-t)*.25*PI*Math.cos(PI*t));
-}
+function skyLift(z){return portElevation(z)}
+function skyHeight(z){return portElevation(z)}
+function skySlope(z){return portElevation(z,true)}
 function courseKey(k){return /^(time|trial|split)/.test(k)?'marathon262.'+k:k}
 function getStore(k,fallback){try{return localStorage.getItem('rush.'+courseKey(k))??fallback}catch{return fallback}}
 function putStore(k,v){try{localStorage.setItem('rush.'+courseKey(k),String(v))}catch{}}
-let best=tracks.map((_,i)=>Number(getStore('time'+i,0))||0);
+let best=[];
 function timeText(s){let t=Math.floor(s*100+.00001),pad=n=>('0'+n).slice(-2);return pad(Math.floor(t/6000))+':'+pad(Math.floor(t/100)%60)+'.'+pad(t%100)}
 function offscreen(w,h){const el=document.createElement('canvas');el.width=Math.ceil(w);el.height=Math.ceil(h);return el}
 function grad(c,y1,y2,colors){const g=c.createLinearGradient(0,y1,0,y2);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}

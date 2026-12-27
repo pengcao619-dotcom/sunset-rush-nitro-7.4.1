@@ -1,0 +1,257 @@
+/* Race selection and the live objective share the gold and turquoise cues. */
+#game.starport .trackName{color:#eafeff;text-shadow:0 0 12px #02d2ff77,0 2px 4px #050926}
+#game.starport .rush-minimap__length{font-size:10px;color:#88ffda}
+#game.starport #eventBrief{box-shadow:inset 3px 0 #ff569c,0 5px 24px #04112542}
+#game #gridMenu{gap:clamp(8px,2.6vh,27px)}
+#game #logo{width:min(var(--logo),67vh)}
+#raceChoices{display:grid;gap:clamp(4px,1vh,10px)}
+#raceChoices .switcher{height:clamp(35px,9.6vh,54px)}
+#styleChoice button[aria-pressed=true]{background:linear-gradient(115deg,#baffef,#6de6e0);color:#071d30}
+#game #launch .hint{margin-top:clamp(6px,1.6vh,15px);font-size:clamp(10px,min(1.45vw,2.9vh),15px)}
+#eventBrief{
+ position:absolute;top:calc(var(--top) + var(--round) + clamp(7px,2.45vh,22px));right:var(--padR);
+ display:flex;align-items:center;gap:clamp(7px,1.6vw,26px);max-width:45vw;
+ padding:clamp(9px,1.85vh,20px) clamp(12px,1.7vw,26px);
+ border:1px solid #dbe9ff4a;border-radius:14px;background:linear-gradient(112deg,#152743df,#0b1229ef);
+ box-shadow:inset 3px 0 #72f7e5,0 5px 24px #04112542;
+ font:700 clamp(11px,1.9vh,16px)/1.2 var(--sans);font-variant-numeric:tabular-nums;
+}
+#goalPreview{width:min(12vw,18vh,155px);color:#77ffea}
+#goalPreview svg{position:static;width:100%;height:auto;filter:drop-shadow(0 0 5px #55ecd644)}
+.goalCopy{display:grid;gap:.36em;white-space:nowrap}
+.goalHeading,.goalPlaces{display:flex;align-items:center;gap:.52em}
+.goalHeading{color:#ffdc78}.goalHeading .icon{width:1.18em;height:1.18em}
+#medalBest{margin-left:auto;font-size:.86em}
+[data-medal="0"]{color:#adbed5}[data-medal="1"]{color:#ffad80}[data-medal="2"]{color:#d9e6ff}[data-medal="3"]{color:#ffdb61}
+#goalGold{font-size:1.65em;font-weight:950;font-style:italic;letter-spacing:.015em}
+.goalPlaces{font-size:.95em;gap:1.16em;color:#e4edff}
+.goalPlaces span+span{color:#ffc59e}
+#goalCollection{font-size:.9em;color:#91e9e5}
+.postcard .loopLine{height:52%;width:35%;right:2%;bottom:16%;color:#91fff3;filter:drop-shadow(0 0 4px #07162c)}
+#game.short #gridMenu{gap:5px}
+#game.short #logo{width:min(36vw,48vh)}
+#game.short #raceChoices .switcher{height:32px}
+#game.short #eventBrief{font-size:10px;top:calc(var(--top) + var(--round) + 6px);padding:7px 11px}
+#game.short .goalCopy{gap:.21em}
+#game.narrow #goalPreview{width:10vw}
+@media(max-height:380px){
+ #game:not(.short) #gridMenu{gap:6px}
+ #game:not(.short) #logo{width:min(38vw,58vh)}
+ #game #launch .hint{display:none}
+}
+@media(max-height:280px){
+ #game #gridMenu #logo,#game #goalPreview{display:none}
+}
+#goalLive{display:inline-flex;align-items:center;gap:.36em;white-space:nowrap;
+ font:800 clamp(11px,2.75vh,17px)/1.25 var(--sans);color:#ffe07b;
+ background:#09142cbe;border-radius:5px;padding:.2em .55em;font-variant-numeric:tabular-nums}
+#goalLive .icon{width:1.03em;height:1.03em}
+#goalLive[data-pace=ahead]{color:#86fff1}
+#game.loop #distance{font-weight:900;color:#f5fcff;letter-spacing:.04em}
+#game.loop .progress:after{content:'';position:absolute;inset:-1px 0;background:linear-gradient(90deg,transparent 33%,#fff 33% 33.6%,transparent 33.6% 66.3%,#fff 66.3% 66.9%,transparent 66.9%);opacity:.85}
+#game.mobile #telemetry{max-width:54vw}
+#game.mobile .rush-minimap__footer{display:flex}
+.rush-minimap--compact{grid-template-rows:auto 10px}
+.rush-minimap--compact .rush-minimap__header{display:none}
+.rush-minimap--compact .rush-minimap__mode:before{display:none}
+#game.desktop #sprintStat{top:calc(var(--top) + max(var(--round),6vh) + 16px)}
+#game.mobile #trafficRadar{width:clamp(48px,17vh,86px)}
+#game.mobile #trafficRadar>span{display:none}
+#game.mobile #ringStat:not([hidden])+#trafficRadar{right:var(--padR);top:calc(var(--top) + var(--round) + 85px)}
+#game.mobile.short #trafficRadar{padding:2px 4px}
+#game.mobile.short #trafficRadar canvas{margin:0}
+#game.mobile.short #trafficChain{font-size:9px}
+#game.short #hud #notice{top:calc(var(--top) + var(--round) + 43px)}
+#game[data-navigation=ring] .rush-minimap{
+ border-color:#bfd9fc4a;border-radius:14px;
+ background:radial-gradient(ellipse at center,#182e45da,#071326df 75%);
+}
+#game[data-navigation=ring] .rush-minimap__progress{font-size:11px;color:#78ffdc}
+#game[data-navigation=ring] .rush-minimap__mode{color:white}
+#game #moveKeys{position:absolute;bottom:max(var(--bt),5vh);left:max(var(--padL),var(--sideSpace));display:flex;gap:7px;
+ font:750 clamp(11px,1.9vh,16px)/1 var(--sans);font-variant-numeric:tabular-nums}
+#moveKeys>div{border:1px solid #b4eeff51;border-radius:8px;padding:.51em .74em;display:flex;align-items:center;gap:.35em;background:#07152bdd;color:#81ffe5}
+#moveKeys kbd{padding:.32em .42em;background:#cefffb;color:#101f33;border-radius:4px;font:900 .94em/1 var(--num)}
+#moveKeys #jumpKey{position:relative;color:#ffdf8d;overflow:hidden}
+#rollClock{position:absolute;bottom:0;left:0;right:0;height:4px;background:#a72f18;transform-origin:left}
+#game #hud.vaultWindow #jumpArc{stroke:#ae3612;stroke-width:6}
+#moveKeys #jumpKey kbd{background:#ffdf8d}
+#moveKeys>div:is([data-phase=cool],[data-phase=idle]){opacity:.68}
+#moveKeys>div[data-phase=active]{border-color:currentColor;box-shadow:0 0 14px #d9fcff4c}
+#game.mobile #moveKeys{display:none}
+#game #controls #cutButton{--accent:#7bffce;--tint:#096556}
+#game #controls #jumpButton{--accent:#ffdd82;--tint:#915414}
+#game #controls .actionPedal .icon{width:41%;height:41%;stroke-width:3}
+#game #controls .actionPedal>span:not(.layoutResize){white-space:nowrap}
+#game #controls .actionPedal:is([data-phase=cool],[data-phase=idle]){filter:saturate(.5);opacity:.8}
+#game #controls .actionPedal[data-phase=active]{box-shadow:inset 0 0 15px var(--accent),0 0 12px var(--accent)}
+#game #hud.vaultWindow :is(#jumpButton,#jumpKey){
+ --accent:#412104;color:#40220c;background:linear-gradient(135deg,#fff8bd,#ffbc3e);
+ border-color:#fff5cd;box-shadow:0 0 16px #ffcb4caa;text-shadow:none
+}
+#game #hud.vaultWindow #jumpKey kbd{color:#ffe389;background:#3c2316}
+#cutArc,#jumpArc{stroke-dasharray:100;stroke-dashoffset:0}
+#game[data-state=layout] .actionPedal{filter:none!important;opacity:1!important}
+#game #pauseGoal{margin:-6px 0 15px;color:#ffe194;font-weight:750;font-size:clamp(12px,3.3vh,16px)}
+#game #verdict{grid-area:3/1;line-height:1.45}
+#game #resultTitle{font-size:clamp(20px,5.3vh,32px);margin:0 0 3px}
+#resultAward{font-size:clamp(12px,3.3vh,17px)}
+#resultGap{font-size:clamp(11px,3vh,15px);font-weight:700;color:#b8d7fa}
+#game #records{touch-action:pan-y;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a9c9ff7d transparent}
+#game #records *{touch-action:pan-y}
+#game.compact #results{width:min(710px,100%);gap:0 clamp(10px,3vw,30px);padding:clamp(11px,3.6vh,22px)}
+#game.compact #records{max-height:calc(100vh - 123px);padding-right:6px}
+#game.compact #results .stat{line-height:1.55}
+#game.compact #records .stat b{font-size:clamp(12px,3.5vh,16px)}
+#game.compact #results .row,#game.compact #again{margin-top:10px}
+#game:not(.compact) #results{width:min(432px,95vw)}
+#game:not(.compact) #records{max-height:max(128px,calc(100vh - 468px));margin:13px 0}
+@media(max-width:700px){
+ #game #goalLive{font-size:10px;padding:2px 4px}
+ #game #goalLive svg,#game #trialTag .trial-label{display:none}
+ #game #clock{font-size:15px}
+ #game #distance{font-size:12px}
+ #game #telemetry{max-width:60vw;padding-inline:0}
+ #game .top #fps{position:absolute;right:0;bottom:-18px}
+ #game.narrow #trialTag .splitLive{max-width:73px;overflow:hidden}
+ #game #moveKeys{flex-direction:column}
+}
+@media(max-width:510px){
+ #game #goalPreview,#game #trialTag .splitLive{display:none}
+ #game #eventBrief{font-size:10px}
+ #game #telemetry{max-width:none}
+ #game #gridMenu{left:26vw}
+}
+
+/* Starport split guide. Keep the line of sight down to the road clear. */
+#game #selector{justify-content:center}
+#radioOpen .icon,#radioName{color:#7af6dc}
+#radioName{font-size:.79em;font-weight:700}
+#radioOpen[data-playing=no] .icon{color:#cbd5e9}
+#radioOpen[data-playing=yes] .icon{filter:drop-shadow(0 0 4px #6dffde88)}
+#forkGuide{
+ position:absolute;top:calc(var(--top) + var(--round) + 10px);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:.76em;white-space:nowrap;color:#74ffda;
+ background:linear-gradient(110deg,#092339f7,#051b30e6);box-shadow:0 4px 18px #02051c70;
+ border:1px solid #50d8ca90;border-bottom:3px solid currentColor;border-radius:10px;
+ font:740 clamp(11px,2.1vh,17px)/1.25 var(--sans);padding:.36em .8em .4em;
+}
+#forkGuide svg{fill:none;stroke-linecap:round;stroke-linejoin:round;width:2.5em;height:2.5em}
+#forkGuide[data-side=left] svg{transform:scaleX(-1)}
+#forkGuide[data-engaged=yes]{background:linear-gradient(110deg,#08574dfc,#073643f0);color:#92ffce}
+#forkGuide>div{display:grid;gap:.12em;min-width:7.6em}
+#forkGuide>div:nth-of-type(2){text-align:right;border-left:1px solid #acf5ed50;padding-left:.75em;min-width:4.4em}
+#forkGuide strong{color:white;font-size:1.14em;letter-spacing:.07em}
+#forkGuide b{font:italic 900 1.2em/1.15 var(--num);color:white;font-variant-numeric:tabular-nums}
+#forkGuide small{font-size:.89em}
+#forkGuide[data-risk=yes]{background:linear-gradient(110deg,#641832f7,#371627f2);border-color:#ff906c;color:#ffbd83}
+#forkGuide:not([data-phase=fork]) svg{display:none}
+#forkGuide:not([data-phase=fork])>div:first-of-type{min-width:9.3em}
+#forkGuide:has(#landingGauge:not([hidden])){padding-bottom:1.18em}
+#forkGuide #landingGauge{position:absolute;left:.8em;right:.8em;bottom:.34em;height:.48em;display:block;
+ border-radius:2px;background:#ff7858b8;border:1px solid #ffffff35;box-sizing:content-box}
+#landingSafe,#landingCentre,#landingNeedle{position:absolute;top:0;left:50%;height:100%;transform:translateX(-50%);background:#058f80}
+#landingCentre{background:#6cffd6;box-shadow:0 0 .5em #36fdb6a3}
+#forkGuide #landingNeedle{width:3px;height:1em;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #051839;border-radius:1px;box-shadow:0 0 4px #192344}
+#hud:has(#forkGuide:not([hidden])) #bend{display:none}
+#game #hud:has(#forkGuide:not([hidden])) #notice{top:auto;bottom:26%;font-size:clamp(12px,2.7vh,19px)}
+/* A lit tier remains visible through steering changes and coasting. */
+#hud.charged #driftMeter>div{border-color:#ffde7e;box-shadow:0 0 8px #ffb33e90}
+#hud.deepSlide #driftMeter>div{border-color:#ffc0ed;box-shadow:0 0 10px #ff4aafaa}
+#game.mobile #hud.charged #driveStatus{color:#ffe799}
+#game.mobile #hud.deepSlide #driveStatus{color:#ffbcec}
+#game.mobile #hud.drifting #driveStatus{display:block;white-space:nowrap}
+@media(max-width:760px),(max-height:380px){
+ #radioName{display:none}
+ #forkGuide{font-size:10px;top:calc(var(--top) + var(--round) + 4px);gap:.44em;padding:.3em .6em}
+}
+
+/* One short section at a time. Keep the main race selection untouched. */
+#game #practiceOpen{color:#9dffde;border-color:#64ffcf88;background:linear-gradient(120deg,#0b4248ed,#081f38f5)}
+#game #practicePanel{width:min(440px,94vw);padding:clamp(10px,3.4vh,26px) clamp(16px,3vw,28px);background:linear-gradient(156deg,#1b3151fa,#0b1129fc 67%);border-color:#a8d9ff55}
+#practicePanel .kicker{color:#6dffda;font-size:clamp(11px,2.5vh,14px)}
+#practicePanel h2{font-size:clamp(20px,5.25vh,30px);margin:0;outline:none}
+#practiceSummary{font-size:clamp(12px,2.7vh,15px);margin:.48em 0 1em;color:#c6e6ff;line-height:1.4}
+#practicePanel .drill{width:100%;gap:1em;justify-content:flex-start;text-align:left;min-height:clamp(47px,12vh,70px);padding:.5em 1em;margin-top:clamp(5px,1.5vh,11px);font-size:clamp(14px,3.1vh,18px);font-weight:850;background:#72e1ff12;border:1px solid #a3c6ff40;border-radius:11px}
+#practicePanel .drill:hover,#practicePanel .drill:focus-visible{background:#2bc7bb33;border-color:#68f2e8}
+#practicePanel .drill .icon{flex:none;width:1.52em;height:1.52em;color:#7affda}
+#practiceSky .icon{transform:rotate(-35deg)}
+#practiceBay .icon{transform:scaleX(-1) rotate(-35deg)}
+#practicePanel .drill small{display:block;font-size:.79em;font-weight:600;color:#b2c6e5;margin-top:.15em}
+#practicePanel .drill b{color:#86ffe6;font:italic 900 1.24em var(--num);margin-left:auto;white-space:nowrap}
+#practicePanel #practiceDrift :is(b,.icon){color:#ffdd7e}
+#practicePanel #practiceBack{width:100%;margin-top:clamp(7px,2vh,15px);min-height:clamp(34px,8vh,46px)}
+#game.practice #hud :is(.rank,#trialTag),#game.practice #hud .progress:after,#game.practice #goalLive svg{display:none}
+#game.practice #goalLive{color:#7affda}
+@media(max-width:940px){
+ #game #dock #radioName,#game #dock #driverLevelBadge{display:none}
+}
+@media(max-width:680px){
+ #game #dock .dockItem .icon{display:none}
+ #game #dock .dockItem{font-size:11px;padding-inline:7px;min-height:35px}
+}
+@media(max-height:390px){
+ #game #practicePanel{padding-block:9px}
+ #practicePanel .kicker{display:none}
+ #practicePanel #practiceSummary{margin:.25em 0 .6em}
+}
+
+/* Desktop side panels can be taller than wide. Keep the car in the gap
+   between course details and actions. Phones still use the landscape UI. */
+#game.tall{
+ --logo:min(77vw,37vh,460px);--cta:min(79vw,49vh,410px);
+ --ctaH:clamp(39px,7.8vh,66px);--round:clamp(34px,5.6vh,48px);
+ --top:clamp(8px,2vh,24px);--bt:clamp(8px,2.8vh,26px);--sideSpace:4vw;
+}
+#game.tall[data-state=home] #veil{background:linear-gradient(#050b21aa,#14163144 30%,transparent 49%,#0b0e2533 60%,#070c1ecf 80%,#06091cfa)}
+#game.tall #gridMenu{inset:calc(var(--top) + var(--round) + 1.6vh) 0 calc(var(--bt) + clamp(36px,5vh,48px) + 2.5vh);transform:none;width:100%;gap:1.6vh;justify-content:flex-start}
+#game.tall #logo{width:var(--logo)}
+#game.tall #selector .trackName{font-size:clamp(17px,3.2vh,29px)}
+#game.tall #selector .trackInfo{font-size:clamp(10px,1.55vh,15px)}
+#game.tall #eventBrief{inset:32.2% auto auto 50%;transform:translateX(-50%);border-radius:7px;padding:.52em 1.08em;font-size:clamp(11px,1.55vh,15px);max-width:94vw}
+#game.tall .goalCopy{display:flex;align-items:center;gap:.75em}
+#game.tall #goalGold{font-size:1.1em}
+#game.tall :is(#goalPreview,#medalBest,.goalPlaces,#hint){display:none}
+#game.tall #raceChoices{margin-top:auto}
+#game.tall #raceChoices .switcher{height:clamp(34px,6vh,52px)}
+#game.tall #raceChoices button{font-size:clamp(12px,2vh,17px)}
+#game.tall #launch .primary{font-size:clamp(17px,3vh,28px)}
+#game.tall #dock{max-width:none;left:var(--padL);justify-content:center;gap:2vw;flex-wrap:nowrap}
+#game.tall #dock .dockItem{font-size:clamp(12px,2.8vw,16px);min-height:clamp(36px,5vh,48px);padding-inline:3vw}
+#game.tall #dock :is(#radioName,#driverLevelBadge){display:none}
+#game.tall #hud .top{gap:2vw}
+#game.tall #hud{--guideBase:calc(var(--top) + var(--round));--instrumentY:calc(var(--guideBase) + clamp(64px,14vw,84px) + 8px)}
+#game.tall #hud #bend{top:calc(var(--guideBase) + 26px);font-size:clamp(12px,2.7vw,18px)}
+#game.tall #hud #notice{top:calc(var(--guideBase) + 59px);font-size:clamp(12px,2.7vw,17px)}
+#game.tall #hud:has(#forkGuide:not([hidden])) #notice{top:calc(var(--instrumentY) + 14px);bottom:auto}
+#game.tall #hud :is(#sprintStat,#draftStat){top:var(--instrumentY);font-size:clamp(10px,2.1vw,14px)}
+#game.tall #hud #trafficRadar{top:calc(var(--instrumentY) + 36px)}
+#game.tall #hud #draftStat small{display:none}
+#game.tall #hud #sprintStat{gap:3px}
+#game.tall #hud #sprintStat .icon{display:none}
+#game.tall #hud #telemetry{max-width:76vw;padding:6px 0}
+#game.tall #hud .rank label{display:none}
+#game.tall #hud .rank>div{font-size:clamp(23px,7vw,37px)}
+#game.tall #hud #clock{font-size:clamp(13px,3.6vw,21px)}
+#game.tall #hud #dashboard{width:min(32vw,210px);bottom:var(--bt)}
+#game.tall #hud #speed{font-size:clamp(39px,10vw,68px)}
+#game.tall #hud #moveKeys{flex-direction:column;font-size:clamp(10px,2.6vw,14px);bottom:var(--bt)}
+#game.tall #hud #moveHint{left:50%;font-size:clamp(12px,3.1vw,16px)}
+#game.tall #hud #driftMeter{bottom:var(--bt);font-size:clamp(11px,2.5vw,15px);min-width:0}
+#game.tall #hud #driftAngle{display:block;text-align:center;margin:0}
+#game.tall #hud #forkGuide{font-size:clamp(10px,2.55vw,16px);top:calc(var(--guideBase) + 9px)}
+@media(max-height:660px){
+ #game.tall #eventBrief{display:none}
+ #game.tall #gridMenu{gap:1.1vh;top:calc(var(--top) + var(--round) + 4px);bottom:calc(var(--bt) + 46px)}
+ #game.tall{--logo:min(65vw,32vh)}
+}
+@media(max-width:500px){
+ #game.tall #hud #forkGuide{top:calc(var(--top) + var(--round) + 7px)}
+ #game.tall #hud #driftMeter{bottom:calc(var(--bt) + 86px)}
+ #game.tall #hud #driftAngle{display:inline-block}
+ #game.tall #hud #dashboard{width:40vw}
+ #game.tall #hud #driveStatus{font-size:11px}
+ #game.tall #hud #bar{gap:4px}
+ #game.tall .renderBadge,#game.tall #goalCollection{display:none}
+ #game.tall #hud #trafficRadar{width:58px}
+}

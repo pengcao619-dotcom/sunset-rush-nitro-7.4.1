@@ -1,5 +1,5 @@
 // Reproducible public build for Sunset Rush Nitro 7.4.1-performance.
-// Standalone HTML is generated from the source tree; soundtrack files are never read.
+// Standalone HTML is generated from the source tree; only the three original masters are embedded.
 const fs = require('node:fs');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -10,28 +10,21 @@ const maps = [
   ['asphalt', 'assets/asphalt.jpg', 'image/jpeg'],
   ['clouds', 'assets/clouds.webp', 'image/webp'],
   ['detail', 'assets/detail.webp', 'image/webp'],
-  ['palm0', 'assets/palm0.webp', 'image/webp'],
-  ['palm1', 'assets/palm1.webp', 'image/webp'],
-  ['sky0', 'assets/sky0.webp', 'image/webp'],
-  ['sky1', 'assets/sky1.webp', 'image/webp'],
-  ['sky2', 'assets/sky2.webp', 'image/webp']
+  ['starport', 'assets/starport.webp', 'image/webp'],
 ];
 for (const [name, source, mime] of maps) {
   const data = `data:${mime};base64,${fs.readFileSync(path.join(__dirname, source)).toString('base64')}`;
   assetTags.push(`<script type="text/plain" id="tex-${name}">${data}</script>`);
 }
-for (let i = 0; i < 13; i++) {
-  const card = path.join(__dirname, 'cards', `grid-${i}.webp`);
-  if (fs.existsSync(card)) {
-    const data = `data:image/webp;base64,${fs.readFileSync(card).toString('base64')}`;
-    assetTags.push(`<script type="text/plain" id="tex-grid${i}">${data}</script>`);
-  }
+const songs = ['霓虹点火','潮汐航线','极限追击'];
+for (const [i,title] of songs.entries()) {
+  const file = fs.readFileSync(path.join(__dirname,'音乐',title+'.mp3'));
+  assetTags.push(`<script type="text/plain" id="song-${i}" data-title="${title}">data:audio/mpeg;base64,${file.toString('base64')}</script>`);
 }
 
 const modules = [
-  'scene', 'scenery', 'road', 'race', 'gt', 'materials', 'facades', 'city',
-  'landmarks', 'blossom', 'details', 'sculpt', 'drift-fx', 'nitro-fx',
-  'weather', 'weather-fx', 'ambient', 'post', 'stage', 'display', 'menu',
+  'scene', 'scenery', 'road', 'events', 'maneuvers', 'race', 'gt', 'materials', 'drift-fx', 'impact-fx', 'nitro-fx',
+  'weather', 'weather-fx', 'ambient', 'post', 'starport', 'stage', 'display', 'menu',
   'input', 'layout', 'music', 'minimap', 'playlist', 'audio-settings',
   'career', 'powertrain', 'control'
 ];
@@ -48,14 +41,14 @@ if (/<\/script/i.test(js)) throw Error('Script end in source');
 let file = src('game.html')
   .replace('/*__LANDSCAPE__*/', () => [
     'landscape.css', 'arcade.css', 'tap.css', 'layout.css',
-    'audio-settings.css', 'settings.css', 'playlist.css', 'career.css', 'minimap.css'
+    'audio-settings.css', 'settings.css', 'playlist.css', 'career.css', 'minimap.css', 'events.css'
   ].map(src).join('\n'))
   .replace('<!--__ASSETS__-->', () => assetTags.join('\n'))
   .replace('/*__SCRIPT__*/', () => js);
 if (!file.includes('id="tex-asphalt"') || !file.includes('data:image/jpeg;base64,') ||
     file.includes('/*__') || file.includes('<!--__ASSETS__-->')) throw Error('Incomplete game');
-if (/data:audio\//i.test(file) || /Deja Vu|Dave Rodgers|DJ阿布|YG星月/i.test(file))
-  throw Error('Unexpected soundtrack material in public build');
+if ((file.match(/data:audio\/mpeg;base64,/g)||[]).length!==songs.length || Buffer.byteLength(file)>16*1024*1024)
+  throw Error('Missing soundtrack or oversized standalone HTML');
 const output = path.join(__dirname, 'SunsetRush-Nitro-7.4.1-performance.html');
 fs.writeFileSync(output, file);
-console.log('Packed', output, Buffer.byteLength(file), 'bytes (no soundtrack)');
+console.log('Packed', output, Buffer.byteLength(file), 'bytes, original tracks:',songs.length);

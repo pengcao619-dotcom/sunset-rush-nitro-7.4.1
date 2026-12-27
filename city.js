@@ -2,6 +2,7 @@
 // One instanced draw per architectural type, irrespective of road length.
 const STREET_STEP=26, STREET_END=316;
 const precincts={
+ starport:[[3,4,5],0x3c3a77,0x324882,0xb8ccee,0x1d2055,0xff3679,1.6],
  coast:   [[0,1,2,3,0,5,1,2],0xeab188,0x83b6be,0xede3d5,0x396477,0xff9b4c,1],
  bay:     [[3,4,5,0,1,4,2,5],0x9b96b5,0x6395af,0xd9dae6,0x365199,0xff825f,1.35],
  desert:  [[6,2,0,6,2,8,6],0xbd6844,0xda995f,0xe9b88c,0x974735,0xffae53,.79],

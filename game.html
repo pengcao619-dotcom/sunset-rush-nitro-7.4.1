@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#100f2b">
 <meta name="format-detection" content="telephone=no,address=no,email=no">
-<title>落日飞驰 · 氮气轰鸣 7.4.1</title>
+<title>落日飞驰 · 星港不夜城</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
 
@@ -100,7 +100,7 @@ svg{display:block;overflow:visible}
 #bar .icon{width:16px;height:16px;color:#56f1ff}
 .meter{flex:1;max-width:160px;height:8px;background:#18203e;transform:skew(-20deg);border-radius:1px;position:relative;box-shadow:0 0 0 1px #b1deff77}
 #charge{height:100%;background:linear-gradient(90deg,#05cfff,#8afff8);transform-origin:left;box-shadow:0 0 10px #0af8}
-.meter:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0a0f25 0 2px,transparent 2px 10%)}
+.meter:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0a0f25 0 3px,transparent 3px 25%)}
 
 #controls{position:absolute;left:var(--padL);right:var(--padR);bottom:var(--bt);height:clamp(57px,calc(19.4 * var(--v)),90px);display:flex;justify-content:space-between;gap:10px;pointer-events:none}
 .cluster{display:flex;gap:clamp(5px,calc(2 * var(--v)),15px)}
@@ -108,12 +108,6 @@ svg{display:block;overflow:visible}
 .pedal .icon{width:44%;height:44%;stroke-width:3}
 .pedal span{font-size:clamp(11px,calc(1.65 * var(--u)),15px);line-height:1.25;font-weight:800}
 .pedal[data-action=brake] .icon{width:38%;height:38%;stroke-width:2}
-.pedal[data-action=nitro]{color:#7bf8ff;border-color:#5defff;background:linear-gradient(#104467de,#0b2746d6);box-shadow:inset 0 0 16px #009eff47,0 0 14px #08cdf82b}
-.pedal[data-action=nitro] .icon{stroke-width:1.3;width:40%;height:40%}
-.pedal.pressed{background:#ffdb4e;border-color:#ffe487;color:#101122;transform:scale(.96)}
-.pedal.pressed[data-action=nitro]{color:#08142f;background:var(--aqua)}
-.pedal.pressed[data-action=brake]{background:#ff684d}
-.empty{opacity:.52}
 #veil:after{content:'';position:absolute;inset:0;opacity:var(--pressure,0);background:radial-gradient(ellipse 68% 83% at 50% 38%,transparent 48%,#005eff19 64%,#006efd59 82%,#39deff87 100%),linear-gradient(90deg,#61edff45,transparent 13% 87%,#61edff45);pointer-events:none}
 #game:not([data-state=run]) #veil:after{display:none}
 .turbo #speed{color:#99ffff;text-shadow:0 0 15px #14cdff}
@@ -208,6 +202,14 @@ svg{display:block;overflow:visible}
  <div class="top"><div class="best"><svg class="icon"><use href="#trophy"/></svg>最佳<b id="bestTime">暂无纪录</b></div>
  <span class="renderBadge" aria-label="超清三维画质"><b>3D</b> <span id="qName">超清</span></span>
  <button id="settingsOpen" class="settingsLink" aria-haspopup="dialog" aria-controls="settings"><svg class="icon" aria-hidden="true"><use href="#gear"/></svg>设置</button></div>
+ <aside id="eventBrief" aria-label="比赛目标">
+  <div id="goalPreview"></div>
+  <div class="goalCopy"><div class="goalHeading"><svg class="icon"><use href="#trophy"/></svg>夺金目标<span id="medalBest"></span></div>
+   <strong id="goalGold"></strong>
+   <div class="goalPlaces"><span>银 <b id="goalSilver"></b></span><span>铜 <b id="goalBronze"></b></span></div>
+   <div id="goalCollection"></div>
+  </div>
+ </aside>
  <div id="gridMenu">
  <h1 id="logo" aria-label="落日飞驰">
   <svg viewBox="0 0 494 117" aria-hidden="true">
@@ -232,46 +234,71 @@ svg{display:block;overflow:visible}
   </svg>
   <div class="sub"><i></i>SUNSET RUSH<i></i></div>
  </h1>
- <div id="selector"><button class="trackBtn" id="prev" aria-label="上一条赛道"><svg class="icon"><use href="#left"/></svg></button>
-  <button id="openMaps" class="trackTitle" aria-label="打开赛道列表"><span id="routeName" class="trackName"></span><span class="trackInfo"><svg class="icon"><use href="#flag"/></svg><b id="length"></b><i></i><span id="roadType"></span><i></i><span id="difficulty"></span></span></button>
-  <button class="trackBtn" id="next" aria-label="下一条赛道"><svg class="icon"><use href="#right"/></svg></button></div>
- <div class="switcher" role="group" aria-label="比赛模式"><button id="versus"><svg class="icon"><use href="#flag"/></svg>8 车竞速</button><button id="trial"><svg class="icon"><use href="#watch"/></svg>单人计时</button></div>
- <div id="launch"><button class="primary" id="start">开始比赛<svg class="icon"><use href="#go"/></svg></button><div class="hint" id="hint">左侧上推起步 · 松手滑行 · 右侧刹车</div></div>
+ <div id="selector"><div class="trackTitle">
+  <span id="routeName" class="trackName"></span>
+  <span class="trackInfo"><svg class="icon"><use href="#flag"/></svg><b id="length"></b><i></i><span id="roadType"></span><i></i><span id="difficulty"></span></span>
+ </div></div>
+ <div id="raceChoices">
+  <div class="switcher" role="group" aria-label="比赛模式"><button id="versus"><svg class="icon"><use href="#flag"/></svg><span id="versusLabel">8 车竞速</span></button><button id="trial"><svg class="icon"><use href="#watch"/></svg>单人计时</button></div>
  </div>
- <div id="dock"><button id="driverBook" class="dockItem" aria-haspopup="dialog" aria-controls="driverProfile"><svg class="icon"><use href="#shield"/></svg>车手档案<b id="driverLevelBadge">Lv.1</b></button><button id="mapBook" class="dockItem"><svg class="icon"><use href="#mapIcon"/></svg>选择地图<b id="mapCount">13</b></button></div>
+ <div id="launch"><button class="primary" id="start">开始比赛<svg class="icon"><use href="#go"/></svg></button><div class="hint" id="hint">W 起步 · 空格刹车 · 松开喷射</div></div>
+ </div>
+ <div id="dock"><button id="practiceOpen" class="dockItem" aria-haspopup="dialog" aria-controls="practicePanel"><svg class="icon"><use href="#wheel"/></svg>路段练习</button><button id="driverBook" class="dockItem" aria-haspopup="dialog" aria-controls="driverProfile"><svg class="icon"><use href="#shield"/></svg>车手档案<b id="driverLevelBadge">Lv.1</b></button><button id="radioOpen" class="dockItem" aria-haspopup="dialog" aria-controls="audioSettings"><svg class="icon"><use href="#musicNote"/></svg>车载歌单<b id="radioName">霓虹点火</b></button></div>
 </main>
 <section id="hud" class="layer" hidden>
  <div class="top"><div class="rank"><div><span id="place">8</span><small> / 8</small></div><label>排名</label></div><div id="trialTag"><svg class="icon"><use href="#watch"/></svg><span class="trial-label">计时</span><b id="splitLive" class="splitLive" hidden></b></div>
-  <div id="telemetry"><div class="nums"><span id="clock">00:00.00</span><span id="distance"></span><span id="fps" hidden>60 FPS</span></div><div class="progress"><div id="fill"></div><i id="finish-icon"></i><i id="pin"></i></div></div>
+  <div id="telemetry"><div class="nums"><span id="clock">00:00.00</span><span id="goalLive"><svg class="icon"><use href="#trophy"/></svg><b id="goalStatus"></b></span><span id="distance"></span><span id="fps" hidden>60 FPS</span></div><div class="progress"><div id="fill"></div><i id="finish-icon"></i><i id="pin"></i></div></div>
   <button class="round" id="pause" aria-label="暂停比赛"><svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button></div>
- <div id="sprintStat"><svg class="icon"><use href="#slide"/></svg>小喷 <b id="sprints">0</b><span id="nearStat" hidden>· 贴身 <b id="nearMisses">0</b></span></div>
+ <div id="sprintStat"><svg class="icon"><use href="#slide"/></svg>刹车喷射 <b id="sprints">0</b><span id="nearStat" hidden>· 贴身 <b id="nearMisses">0</b></span></div>
  <div id="draftStat" hidden><svg class="icon"><use href="#bolt"/></svg>尾流 <b id="draftGain">+0</b><small>KM/H</small></div>
- <div id="glideStat" hidden><svg class="icon"><use href="#go"/></svg>滑翔 <b id="glideAlt">140</b><small>M</small><span id="glideLanding">落地 <b id="glideLand">300</b><small>M</small></span></div>
- <div id="ringStat" hidden><svg class="icon"><use href="#ring"/></svg>能量环 <b id="ringGain">0</b><small id="ringMax">/ 15</small><span id="ringNext" hidden>下一环 <b id="ringNextLane">右</b><span id="ringNextDist">75</span>M</span></div>
+ <div id="forkGuide" hidden>
+  <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 36V23Q15 17 5 10L3 8M2 16V6h10" stroke="#c2cef0" stroke-width="3"/><path d="M15 36V25Q15 20 23 16L35 6M24 6h11v11" stroke="currentColor" stroke-width="4"/></svg>
+  <div><strong id="forkRoute"></strong><span id="forkLine"></span></div>
+  <div><b id="forkLead"></b><small id="forkSave"></small></div>
+  <div id="landingGauge" aria-hidden="true" hidden><i id="landingSafe"></i><i id="landingCentre"></i><b id="landingNeedle"></b></div>
+ </div>
+ <div id="trafficRadar" hidden><span>近车雷达</span><canvas id="radarPlot" width="160" height="152" aria-label="附近车辆位置，向上为赛道前方，青色箭头为本车"></canvas><div id="trafficChain" hidden>连超 <b id="chainCount"></b><i id="chainTime" aria-hidden="true"></i></div></div>
  <div id="driftMeter"><b id="driftAngle"></b><span id="driftLabel"></span><div><div id="driftFill"></div><i id="driftExtra"></i></div></div>
  <div id="prompt"></div><div id="notice" aria-live="polite"></div><div id="bend" hidden><svg class="icon"><use id="bendIcon" href="#go"/></svg><span id="bendName"></span><b id="bendDist"></b><span id="pace" hidden><span id="paceTip"></span><strong id="paceSpeed"></strong><small>KM/H</small></span></div>
- <div id="dashboard"><span id="speed">0</span><small>KM/H</small><div id="bar"><svg class="icon"><use href="#bolt"/></svg><div class="meter"><div id="charge"></div></div></div></div>
- <span id="moveHint" hidden>上推摇杆或按住加速</span>
+ <div id="dashboard">
+  <div class="speedReadout"><span id="speed">0</span><div class="speedUnit"><b id="driveStatus">就绪</b><small>KM/H</small></div></div>
+  <div id="bar"><kbd>SHIFT</kbd><svg class="icon"><use href="#bolt"/></svg><div class="meter"><div id="charge"></div><div id="nitroTiming" hidden aria-hidden="true"><i id="timingNeedle"></i></div></div></div></div>
+ <span id="moveHint" hidden>按住 W 或 ↑ 起步</span>
+  <div id="moveKeys"><div id="cutKey"><kbd>Q</kbd><kbd>E</kbd><b id="cutKeyText">闪避</b></div><div id="jumpKey"><kbd>F</kbd><b id="jumpKeyText">跃车</b><i id="rollClock" hidden></i></div></div>
   <div id="controls">
-   <button class="pedal" data-action="forward" aria-label="按住加速"><svg class="icon" viewBox="0 0 24 24"><path d="m4 12 8-8 8 8M4 20l8-8 8 8"/></svg><span>加速</span></button>
-  <div id="stickPad" aria-label="上推加速，左右转向，下拉倒车" role="group">
-    <div id="joystick" data-gear="N">
-
-     <svg class="compass" viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="60" cy="60" r="56.5" stroke="#dfefff7a" stroke-width="1"/><circle cx="60" cy="60" r="37" stroke="#dfefff40" stroke-width="1" stroke-dasharray="1 4.81"/>
-      <path d="M43 6a56.5 56.5 0 0 1 34 0" stroke="#70f8ff" stroke-width="2.6"/>
-      <path class="fwd" d="m51 20 9-8 9 8m-15 5 6-5 6 5"/><path d="m19 52-7 8 7 8m82-16 7 8-7 8"/><path class="rev" d="m52 101 8 7 8-7"/>
-     </svg>
-     <div id="stickKnob"><i></i></div>
+   <div id="stickPad" aria-label="点按左右箭头或滑动转向" role="group">
+    <div id="joystick">
+     <div class="steerWing leftWing"><svg class="icon" viewBox="0 0 32 32"><path d="m20 6-10 10 10 10"/></svg></div>
+     <div class="steerWing rightWing"><svg class="icon" viewBox="0 0 32 32"><path d="m12 6 10 10-10 10"/></svg></div>
+     <div id="stickKnob"></div>
     </div>
    </div>
-  <div class="cluster"><button class="pedal" data-action="brake"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M4.3 4.5a11 11 0 000 15m15.4 0a11 11 0 000-15M12 9v3m0 3v.2"/></svg><span>刹车</span></button><button class="pedal" data-action="nitro"><svg class="icon"><use href="#bolt"/></svg><span>氮气</span></button><button class="pedal" data-action="drift"><svg class="icon"><use href="#slide"/></svg><span>漂移</span></button></div>
- </div>
+   <div class="cluster">
+    <button class="pedal actionPedal" id="cutButton" data-action="cut" aria-label="闪避，配合转向选择车道">
+     <svg class="icon" viewBox="0 0 32 32"><path d="M12 7 3 16l9 9m8-18 9 9-9 9M18 6l-4 20"/></svg><span id="cutLabel">闪避</span>
+     <svg class="pedalRing" viewBox="0 0 100 100"><circle class="rim" cx="50" cy="50" r="46"/><circle id="cutArc" pathLength="100" cx="50" cy="50" r="46"/></svg>
+    </button>
+    <button class="pedal actionPedal" id="jumpButton" data-action="jump" aria-label="跃车，起跳后再次点按翻滚">
+     <svg class="icon" viewBox="0 0 32 32"><path d="M3 25Q9 2 22 10l6 6m-10 0h10V6M5 28h22"/></svg><span id="jumpLabel">跃车</span>
+     <svg class="pedalRing" viewBox="0 0 100 100"><circle class="rim" cx="50" cy="50" r="46"/><circle id="jumpArc" pathLength="100" cx="50" cy="50" r="46"/></svg>
+    </button>
+    <button class="pedal brakePedal" data-action="brake" aria-label="入弯转向并按住刹车，松刹喷射">
+     <svg class="icon normal" viewBox="0 0 32 32"><circle cx="16" cy="16" r="9"/><path d="M6 5a15 15 0 000 22M26 5a15 15 0 010 22M16 11v6m0 4v.1"/></svg>
+     <svg class="icon alternate"><use href="#slide"/></svg><span id="brakeLabel">刹车</span>
+     <svg class="pedalRing" viewBox="0 0 100 100"><circle class="rim" cx="50" cy="50" r="46"/><circle id="slideArc" pathLength="100" cx="50" cy="50" r="46"/></svg>
+    </button>
+    <button class="pedal accelerator" data-action="forward" aria-label="点按加速起步，行驶中点按喷气">
+     <svg class="icon normal" viewBox="0 0 32 32"><path d="m6 16 10-10 10 10m-20 10 10-10 10 10"/></svg>
+     <svg class="icon alternate"><use href="#bolt"/></svg><span id="forwardLabel">加速</span>
+     <svg class="pedalRing" viewBox="0 0 100 100"><circle class="rim" cx="50" cy="50" r="46"/><circle id="nitroArc" pathLength="100" cx="50" cy="50" r="46"/><path class="ticks" d="M50 1v6m0 86v6M1 50h6m86 0h6"/></svg>
+    </button>
+   </div>
+  </div>
 </section>
 <section id="layoutEditor" aria-label="按键设置" hidden>
  <div id="layoutBar">
   <div class="layoutTitle"><strong>自由按键</strong><span>拖动位置 · 右下角拉大小</span></div>
-  <div id="sizeGroup"><select id="layoutPick" aria-label="选择要调整的按键"><option value="stick">摇杆</option><option value="forward">加速</option><option value="brake">刹车</option><option value="nitro" selected>氮气</option><option value="drift">漂移</option></select><span id="layoutSelection" class="sr-only">氮气</span><button id="layoutSmaller" aria-label="缩小选中按键">−</button><input type="range" min="50" max="200" value="100" step="1" id="layoutSize" aria-label="氮气大小"><button id="layoutLarger" aria-label="放大选中按键">+</button><output for="layoutSize" id="layoutSizeValue">100%</output></div>
+  <div id="sizeGroup"><select id="layoutPick" aria-label="选择要调整的按键"><option value="stick">转向区域</option><option value="forward" selected>加速 / 喷气</option><option value="brake">刹车 / 漂移</option></select><span id="layoutSelection" class="sr-only">加速</span><button id="layoutSmaller" aria-label="缩小选中按键">−</button><input type="range" min="50" max="200" value="100" step="1" id="layoutSize" aria-label="加速大小"><button id="layoutLarger" aria-label="放大选中按键">+</button><output for="layoutSize" id="layoutSizeValue">100%</output></div>
   <button id="layoutMirror" aria-label="左右互换"><svg class="icon"><use href="#mirror"/></svg><span>左右互换</span></button>
   <button id="layoutReset" aria-label="恢复默认"><svg class="icon"><use href="#reset"/></svg><span>恢复默认</span></button>
   <button id="layoutCancel">取消</button><button id="layoutSave">保存</button>
@@ -280,10 +307,13 @@ svg{display:block;overflow:visible}
 <div id="layoutToast" role="status" hidden></div>
 <div id="settingsToast" role="status" hidden></div>
 <div class="layer" id="overlay" hidden>
- <section id="catalog" role="dialog" aria-label="选择地图" hidden>
-  <header><h2>选择地图</h2><div id="tiers" role="group" aria-label="地图难度"><button data-tier="0">入门</button><button data-tier="1">进阶</button><button data-tier="2">挑战</button></div><button class="round" id="closeMaps" aria-label="关闭选图"><svg class="icon"><use href="#cross"/></svg></button></header>
-  <div id="mapGrid"></div>
-  <footer><span id="mapProgress"></span><span id="mapMore" hidden><svg class="icon"><use href="#go"/></svg>下滑看更多</span><button id="surprise"><svg class="icon"><use href="#reset"/></svg>随机选图</button></footer>
+ <section class="box" id="practicePanel" role="dialog" aria-labelledby="practiceTitle" hidden>
+  <div class="kicker">PRACTICE</div><h2 id="practiceTitle" tabindex="-1">路段练习</h2>
+  <p id="practiceSummary" role="status">从弯道或岔口前起步，练习不计入正式成绩。</p>
+  <button class="drill" id="practiceSky"><svg class="icon"><use href="#go"/></svg><span>云顶天桥<small>靠右进桥，松方向并保持油门</small></span><b>68 m</b></button>
+  <button class="drill" id="practiceBay"><svg class="icon"><use href="#go"/></svg><span>水岸栈道<small>靠左进桥，起跳后可翻滚</small></span><b>48 m</b></button>
+  <button class="drill" id="practiceBrake"><svg class="icon"><use href="#quarter"/></svg><span>右弯刹车<small id="driftLesson">右转时按住刹车，松刹喷射</small></span><b>90°</b></button>
+  <button id="practiceBack" class="secondary"><svg class="icon"><use href="#house"/></svg>主菜单</button>
  </section>
  <section class="box" id="confirmExit" role="alertdialog" aria-labelledby="askTitle" hidden>
   <div class="kicker"><svg class="icon"><use href="#shield"/></svg>防误触</div><h2 id="askTitle"></h2><p id="loseInfo">本局进度会丢失，已保存的纪录不受影响。</p>
@@ -293,7 +323,7 @@ svg{display:block;overflow:visible}
   <header class="settingsHeader">
    <div class="settingsHeading">
     <h2 id="settingsTitle" tabindex="-1">赛车设置</h2>
-    <div class="settingsSub"><i aria-hidden="true"></i><span>RACING CONTROL</span><b>7.4.1</b></div>
+    <div class="settingsSub"><i aria-hidden="true"></i><span>RACING CONTROL</span><b>7.4.1 · 星港不夜城</b></div>
    </div>
    <button id="fullscreen" class="utility" aria-label="全屏横玩" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24"><path class="expand" d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/><path class="shrink" d="M9 4v5H3m18 0h-6V4M3 15h6v5m6 0v-5h6"/></svg></button>
    <button id="help" class="utility"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.55Q12 12.5 12 14m0 3v.1"/></svg>玩法说明</button>
@@ -368,9 +398,9 @@ svg{display:block;overflow:visible}
      </div>
      <div class="optionRow musicControls">
       <button id="musicToggle" class="toggleRow" aria-pressed="true" aria-label="背景音乐"><span class="rowLabel">背景音乐</span><b id="musicStatus">已开启</b><i aria-hidden="true"></i></button>
-      <label class="volumeLine" for="musicVolume"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6m3-9q6 6 0 12"/></svg><input id="musicVolume" type="range" min="0" max="100" step="1" value="60" aria-label="背景音乐音量"><output id="musicVolumeValue" for="musicVolume">60%</output></label>
+      <label class="volumeLine" for="musicVolume"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6m3-9q6 6 0 12"/></svg><input id="musicVolume" type="range" min="0" max="100" step="1" value="48" aria-label="背景音乐音量"><output id="musicVolumeValue" for="musicVolume">48%</output></label>
      </div>
-     <button id="audioSettingsOpen" class="optionRow subLink" aria-haspopup="dialog"><svg class="icon"><use href="#musicNote"/></svg><span class="rowLabel">车载歌单<small id="currentSong">未包含背景音乐</small></span><svg class="icon"><use href="#right"/></svg></button>
+     <button id="audioSettingsOpen" class="optionRow subLink" aria-haspopup="dialog"><svg class="icon"><use href="#musicNote"/></svg><span class="rowLabel">车载歌单<small id="currentSong">霓虹点火</small></span><svg class="icon"><use href="#right"/></svg></button>
     </section>
     <section class="settingGroup" id="set-more" aria-labelledby="moreHeading">
      <div class="sectionHead">
@@ -392,10 +422,11 @@ svg{display:block;overflow:visible}
  <section class="box" id="driveSettings" role="dialog" aria-modal="true" aria-labelledby="driveSettingsTitle" hidden>
    <header class="musicHeader"><button id="driveSettingsDone" class="utility"><svg class="icon"><use href="#left"/></svg>返回设置</button><h2 id="driveSettingsTitle" tabindex="-1">驾驶偏好</h2></header>
    <div class="driveGrid">
-    <section><h3><svg class="icon"><use href="#wheel"/></svg>摇杆手感</h3><div id="pref-stick" class="choices" role="group" aria-label="摇杆手感"></div><p id="stickInfo"></p></section>
+    <section><h3><svg class="icon"><use href="#screenIcon"/></svg>操控模式</h3><div id="pref-controls" class="choices" role="group" aria-label="操控模式"></div><p id="controlsInfo"></p></section>
+    <section><h3><svg class="icon"><use href="#flag"/></svg>对手难度</h3><div id="pref-opponents" class="choices" role="group" aria-label="对手难度"></div><p id="opponentsInfo"></p></section>
+    <section class="touchOnly"><h3><svg class="icon"><use href="#wheel"/></svg>转向手感</h3><div id="pref-stick" class="choices" role="group" aria-label="转向手感"></div><p id="stickInfo"></p></section>
     <section><h3><svg class="icon"><use href="#mapIcon"/></svg>小地图</h3><div id="pref-map" class="choices" role="group" aria-label="小地图"></div><p id="mapInfo"></p></section>
     <section><h3><svg class="icon"><use href="#go"/></svg>弯道提示</h3><div id="pref-notes" class="choices" role="group" aria-label="弯道提示"></div><p id="notesInfo"></p></section>
-    <section><h3><svg class="icon"><use href="#ring"/></svg>能量环指引</h3><div id="pref-ringHint" class="choices" role="group" aria-label="能量环指引"></div><p id="ringHintInfo"></p></section>
     <section><h3><svg class="icon"><use href="#screenIcon"/></svg>画面精度</h3><div id="pref-quality" class="choices" role="group" aria-label="画面精度"></div><p id="qualityInfo"></p></section>
     <section id="weatherSection"><h3><svg class="icon"><use href="#screenIcon"/></svg>天气与时间</h3><div id="pref-weather" class="choices" role="group" aria-label="天气与时间"></div><p id="weatherInfo"></p></section>
     <section><h3><svg class="icon"><use href="#screenIcon"/></svg>镜头距离</h3><div id="pref-camera" class="choices" role="group" aria-label="镜头距离"></div><p id="cameraInfo"></p></section>
@@ -405,12 +436,13 @@ svg{display:block;overflow:visible}
    </div>
   </section>
   <section class="box" id="audioSettings" role="dialog" aria-modal="true" aria-labelledby="audioSettingsTitle" hidden>
-   <header class="musicHeader"><button id="audioSettingsDone" class="utility"><svg class="icon"><use href="#left"/></svg>返回设置</button><h2 id="audioSettingsTitle" tabindex="-1">车载歌单</h2><span class="songCount" id="songCount">0 首内置</span></header>
+   <header class="musicHeader"><button id="audioSettingsDone" class="utility"><svg class="icon"><use href="#left"/></svg><span id="songBack">返回设置</span></button><h2 id="audioSettingsTitle" tabindex="-1">车载歌单</h2><span class="songCount" id="songCount">3 首原创</span></header>
    <div class="audioColumns"><div class="audioPrimary">
-    <div class="nowSong"><small id="songCaption">当前歌曲</small><strong id="songTitle">未包含背景音乐</strong><span id="songArtist">赛车音效仍可使用</span></div>
+    <div class="nowSong"><small id="songCaption">当前歌曲</small><strong id="songTitle">霓虹点火</strong><span id="songArtist">合成器电音</span></div>
+    <div class="songPosition"><time id="songAt">0:00</time><progress id="songProgress" aria-label="播放进度" max="80" value="0"></progress><time>1:20</time></div>
     <div class="songTransport"><button id="songPrev" aria-label="上一首">上一首</button><button id="songPlay" aria-label="播放或暂停音乐">播放</button><button id="songNext" aria-label="下一首">下一首</button></div>
     <p class="musicHint" id="musicHint"></p>
-   </div><div class="songPane"><div class="songTabs"><button id="localSongsTab" aria-pressed="true">背景音乐未打包</button><button id="recommendSongsTab" aria-pressed="false"></button></div><p class="songPaneHint" id="songPaneHint"></p><div id="songList" aria-label="车载音乐歌单"></div></div></div>
+   </div><div class="songPane"><div class="songTabs"><button id="localSongsTab" aria-pressed="true">列表循环</button><button id="recommendSongsTab" aria-pressed="false">单曲循环</button></div><p class="songPaneHint" id="songPaneHint"></p><div id="songList" aria-label="车载音乐歌单"></div></div></div>
   </section>
   <section id="driverProfile" role="dialog" aria-modal="true" aria-labelledby="driverTitle" hidden>
    <header class="driverHeader">
@@ -429,7 +461,7 @@ svg{display:block;overflow:visible}
        <div class="xpTrack"><i id="xpFill"></i></div>
        <div class="xpText"><b id="xpNumber">0</b> / <span id="xpTarget">200</span> XP <em id="xpToGo">· 还差 200 XP</em></div>
       </div>
-      <div class="heroAch"><b id="achCount">0</b><small>/ <span id="achTotal">14</span> 成就</small></div>
+      <div class="heroAch"><b id="achCount">0</b><small>/ <span id="achTotal">17</span> 成就</small></div>
      </section>
      <section class="driverSection" id="careerDaily" aria-labelledby="dailyTitle">
       <div class="sectionHead"><div><span class="eyebrow">TODAY</span><h3 id="dailyTitle">今日挑战</h3></div><span class="sectionTag">每日 0 点刷新</span></div>
@@ -445,14 +477,14 @@ svg{display:block;overflow:visible}
        <div class="statTile"><small>冠军</small><b id="statWins">0</b></div>
        <div class="statTile"><small>领奖台</small><b id="statPodiums">0</b></div>
        <div class="statTile"><small>行驶里程</small><b id="statDistance">0.0 KM</b></div>
-       <div class="statTile"><small>漂移小喷</small><b id="statSprints">0</b></div>
-       <div class="statTile"><small>能量环</small><b id="statRings">0</b></div>
+       <div class="statTile"><small>刹车小喷</small><b id="statSprints">0</b></div>
+       <div class="statTile"><small>近道通过</small><b id="statRings">0</b></div>
        <div class="statTile"><small>完美起步</small><b id="statPerfects">0</b></div>
        <div class="statTile"><small>最高时速</small><b id="statTopSpeed">0 KM/H</b></div>
        <div class="statTile"><small>氮气喷射</small><b id="statBoost">0 秒</b></div>
        <div class="statTile"><small>刷新纪录</small><b id="statRecords">0</b></div>
        <div class="statTile"><small>贴身超车</small><b id="statNearMisses">0</b></div>
-       <div class="statTile"><small>漂移时长</small><b id="statDriftTime">0.0 秒</b></div>
+       <div class="statTile"><small>刹车滑移时长</small><b id="statDriftTime">0.0 秒</b></div>
       </div>
      </section>
      <section class="driverSection" id="careerAchievements" aria-labelledby="achTitle">
@@ -463,15 +495,42 @@ svg{display:block;overflow:visible}
    </div>
   </section>
   <section class="box" id="guide" role="dialog" aria-label="比赛说明" hidden><div class="kicker">HOW TO PLAY</div><h2 id="guideTitle" tabindex="-1">抢先冲线</h2>
-<div class="manual"><p><strong>起步与转向</strong>　按住加速，或上推摇杆给油。倒计时最后一个「1」发光时按下加速（或「GO!」出现后 0.24 秒内），触发完美起步：开局小喷并获得 8 点氮气；提前按住不算，松开重按可以补救。</p><p><strong>刹车与倒车</strong>　按刹车减速，按住可停车。摇杆下拉先刹车，停稳后继续下拉倒车。</p><p><strong>漂移</strong>　给油并向弯内打方向，按住漂移立即起漂、松手收漂；轻反打收角，短 S 弯按住换向可连漂，连续换向 3 次记入「连漂高手」。金条满松开小喷，蓝条满强喷。</p><p><strong>氮气与尾流</strong>　按住氮气即喷，松手就停，想喷多久喷多久。氮气和漂移可以同时用，但出弯小喷要在没开氮气时收漂才会触发。紧跟同车道前车 26 米内可借尾流，极速最多 +15 KM/H，碰撞会中断尾流。8 车竞速中贴近交通车超车会触发「贴身超车」，每次补充 6 点氮气并计入档案。</p><p><strong>金字塔滑翔</strong>　金字塔赛道上有 5 座可冲顶的金字塔：沿 130 米长的塔身外侧坡道冲上 140 米高的塔顶平台，随后展开能量翼自动腾空滑翔约 300 米。滑翔时不用按油门，刹车无效，仍可左右转向、使用氮气；每座塔的金色能量环与青色内环分布在右侧、左侧和中线，每穿过一枚补充 8 点氮气，集齐全部 15 枚再额外补充 20 点，落地再补充 5 点。滑翔高度、下一环方向、能量环收集数和距离落地的米数都会显示在屏幕右上角。</p><p><strong>车手档案</strong>　主菜单右下角打开「车手档案」，可以查看车手等级、累计数据、每日挑战和 17 项成就。每完成一场比赛都会获得经验；当天首次完成「今日挑战」会额外获得 60 经验。旧版本的赛道纪录会自动折算成初始车手经验。重置设置不会清除车手档案。</p><p><strong>按键布局</strong>　打开「设置 → 按键布局」，拖动按键调整位置。用滑杆、加减键或右下角调大小（50%—200%），调好后点「保存」。</p><p><strong>弯道领航</strong>　直角弯前留意建议时速。标记变红时刹车，青绿色表示已降到建议范围。转向和刹车都由你控制。</p><p><strong>小地图与画面</strong>　跟随模式下路线前进方向朝上，金色路段是急弯，菱形是对手。在「设置」顶部可以切换省电、均衡、竞速一键调校；轻点画面卡片会直接跳到驾驶偏好里对应的选项，也可以进入「驾驶偏好」细调小地图、弯道提示、能量环指引、画面精度、镜头远近、帧率上限与帧率显示，以及 7 种车漆。只有在持续低帧时才会自动降低 3D 分辨率，最低保持 90%（省电模式 80%），优先保证前方道路清晰。</p><p><strong>键盘</strong>　方向键驾驶，B 刹车，Shift 漂移，空格氮气。</p></div>
+<div class="manual">
+<p><strong>手机</strong>　点右侧加速键起步，之后自动给油，这个键会变成喷气键。左侧点按箭头或左右滑动转向。刹停后再点加速起步。</p>
+<p><strong>电脑</strong>　按住 W 或 ↑ 加速，松开滑行。A、D 或 ←、→ 转向，S 或 ↓ 刹车。按 Shift 喷气，入弯转向并按住刹车，松刹出弯。在「设置 → 驾驶偏好」可切换手机和电脑模式。</p>
+<p><strong>路段练习</strong>　主菜单可单练断桥或右弯，不计入正式成绩。电脑按 R 可重来，手机可暂停后点「重新开始」。练完可以直接选下一段。</p>
+<p><strong>完美起步</strong>　在倒计时最后的「1」发光时或「GO!」刚出现时按下加速，获得起步小喷和 8 点氮气。</p>
+<p><strong>夺金目标</strong>　跑满三圈，主路全长 13.5 公里。竞速第一名夺金，前 3 名得银，前 5 名得铜。计时赛看发车前的奖牌时限。每提升一个奖牌等级获得 20 XP。</p>
+<p><strong>闪避</strong>　时速达到 65 公里，按 Q 向左切一条车道，按 E 向右。手机按住方向再点闪避，未指定方向时优先选空位。冷却 2.4 秒，仍要避开其他车辆。</p>
+<p><strong>星港不夜城</strong>　每圈 4.5 公里、20 个弯。想走主路就跟蓝牌，每段都有两块补给板。走近道看绿色箭头，摩天轮后靠右上云顶天桥，凌波大桥后靠左下水岸栈道。刚过门架仍能往绿箭头一侧转向驶入。</p>
+<p><strong>断桥近道</strong>　进桥后松方向、保持油门，车辆会顺着桥面走，橙色助推带帮你提速，冲出桥沿自动起跳。云顶天桥缺口 68 米，起跳需 180 km/h。水岸栈道缺口 48 米，起跳需 155 km/h。起跳过慢或飞出桥面会由救援车送回主路。</p>
+<p><strong>断桥落点</strong>　白针表示松方向后的预计落点，绿色范围内都能落地，居中另奖 0.72 秒喷射。起跳后 0.56 秒内按 F 或点跃车翻滚，落地可强喷 1.35 秒。翻滚时仍能小幅修正方向。刹车或撞击会中断喷射。</p>
+<p><strong>跃车与翻滚</strong>　时速达到 100 公里，按 F 或点跃车起跳，0.56 秒内再按一次即可侧翻一周。开启领航后，追近同车道慢车时会亮起「现在跃车」。提示按当前速度估算，起跳过晚或落地过早仍会撞车。翻滚平稳落地后自动喷射 0.95 秒，补充 12 点氮气，每越过一辆车再得 10 点，最多额外 20 点。跃车冷却 7.5 秒，空中无法拾取地面补给。</p>
+<p><strong>环形小地图</strong>　青色箭头是自己，金色菱形是领先对手或金牌配速，方格旗是终点。绿线是近道，橙色三角是断桥。亮线显示本圈已跑路线，百分比表示三圈总进度。</p>
+<p><strong>刹车滑移</strong>　入弯时保持 105 km/h 以上，朝弯内转向并按住刹车。前轮咬住路线，后轮会因制动减载向弯外偏转，带动车尾外摆。继续向内打方向能收紧弧线，松刹车会收回车尾并释放小喷或强喷。过连续弯时，继续按住刹车，顺着下一个弯换方向即可衔接。</p>
+<p><strong>松刹喷射</strong>　滑过弯道就能集气，短漂也能补一点氮气。金色火花可小喷 0.84 秒，粉色火花可强喷 1.62 秒并补一格氮气。火花亮起后会一直保留到你松刹。擦墙仍然会掉速，直道上持续按刹车会逐渐恢复正常制动。</p>
+<p><strong>近车雷达与连超</strong>　雷达朝上就是赛道前方。青色箭头是本车，黄色是近车，红色提示有碰撞风险。干净超越对手或贴身超越交通车可累积连超。6 秒内完成下一次超车可接续，每 3 次额外补一格氮气。撞车或擦护栏会打断连超。</p>
+<p><strong>二段氮气</strong>　起步有两格氮气，喷一次消耗一格。还剩一格以上时，仪表会短暂显示时机条。白针进入黄区再按一次，可多喷 0.66 秒并提高极速。瞄准中间的紫区，可再多喷 0.30 秒。两种二段都只再消耗一格。刹车、碰撞和擦栏会中断喷射。漂移、超车、跟车和压过补给板可回充。</p>
+<p><strong>弯道领航</strong>　急弯前留意建议时速，红色提醒刹车，青绿色表示已降到建议范围。雨天制动距离更长，收方向和换向时车身会多滑一段。看见「湿地」提示时提早减速，等车头回正再接二段氮气。</p>
+<p><strong>对手策略</strong>　对手会争近道和补给、借尾流超车、出弯小喷、飞越断桥后加速。蓝色尾焰表示正在喷气，车顶菱形变红表示正在挤线。在驾驶偏好里选「高手」，下一场竞速生效。</p>
+<p><strong>车载歌单</strong>　默认播放三首原创配乐。若浏览器限制自动播放，点一下或按键即可。主菜单可点歌和切换循环方式，比赛中按 N 切歌。音乐与赛车音效可分别调节。</p><p><strong>车手档案</strong>　主菜单右下角打开「车手档案」，可以查看车手等级、累计数据、每日挑战和 17 项成就。每完成一场比赛都会获得经验；当天首次完成「今日挑战」会额外获得 60 经验。重置设置不会清除车手档案。</p><p class="touchOnly"><strong>按键布局</strong>　打开「设置 → 按键布局」，拖动按键调整位置。用滑杆、加减键或右下角调大小（50%—200%），调好后点「保存」。</p><p><strong>小地图与画面</strong>　跟随模式下路线前进方向朝上，金色路段是急弯，菱形是对手。在「设置」顶部可以切换省电、均衡、竞速一键调校；轻点画面卡片会直接跳到驾驶偏好里对应的选项，也可以进入「驾驶偏好」细调小地图、弯道提示、画面精度、镜头远近、帧率上限与帧率显示，以及 7 种车漆。只有在持续低帧时才会自动降低 3D 分辨率，最低保持 90%（省电模式 80%），优先保证前方道路清晰。</p></div>
  <button id="ok" class="primary">返回设置</button></section>
  <section class="box" id="paused" role="dialog" aria-label="暂停" hidden><div class="kicker"><span id="pauseReason">PIT STOP</span></div><h2 id="pauseTitle">比赛暂停</h2><div id="resumeLabel"></div>
+ <div id="pauseGoal"></div>
  <button id="resume" class="primary">继续比赛<svg class="icon"><use href="#go"/></svg></button>
  <button class="settingsLink" id="settingsOpenPause" aria-haspopup="dialog" aria-controls="settings"><svg class="icon" aria-hidden="true"><use href="#gear"/></svg>设置</button>
  <div class="row"><button class="secondary" id="retry"><svg class="icon"><use href="#reset"/></svg>重新开始</button><button class="secondary back"><svg class="icon"><use href="#house"/></svg>主菜单</button></div></section>
- <section class="box" id="results" role="dialog" aria-label="成绩" hidden><div class="kicker"><svg class="icon"><use href="#flag"/></svg><span id="raceName"></span></div><div id="finishRank"><span id="finalPlace"></span><small> / 8</small></div><h2 id="resultTitle"></h2>
- <div id="records"><div class="stat">比赛用时<span id="pb">新纪录</span><b id="finalTime"></b></div><div class="stat">赛道最佳<b id="record"></b></div><div class="stat">最高时速<b id="maxSpeed"></b></div><div class="stat" id="ringRow" hidden>能量环<b id="ringTotal"></b></div><div class="stat">漂移小喷<b id="sprayTotal"></b></div><div class="stat" id="nearRow">贴身超车<b id="nearMissTotal">0 次</b></div><div class="stat" id="driftTimeRow">漂移时长<b id="driftTimeTotal">0.0 秒</b></div><div class="stat" id="xpRow" hidden>车手经验<small id="dailyBonusTag" hidden></small><b id="xpGain">+0 XP</b></div><div id="levelGain" hidden></div><div id="unlockGain" hidden></div><div id="sectorSummary" aria-label="赛段成绩" hidden></div></div>
- <button class="primary" id="again">再来一局<svg class="icon"><use href="#reset"/></svg></button><div class="row"><button class="secondary back"><svg class="icon"><use href="#house"/></svg>主菜单</button><button class="secondary" id="nextRace">下一赛道<svg class="icon"><use href="#right"/></svg></button></div></section>
+ <section class="box" id="results" role="dialog" aria-label="成绩" hidden><div class="kicker"><svg class="icon"><use href="#flag"/></svg><span id="raceName"></span></div><div id="finishRank"><span id="finalPlace"></span><small> / 8</small></div>
+ <div id="verdict"><h2 id="resultTitle"></h2><b id="resultAward"></b><div id="resultGap"></div></div>
+ <div id="records"><div class="stat">比赛用时<span id="pb">新纪录</span><b id="finalTime"></b></div><div class="stat">赛道最佳<b id="record"></b></div><div id="sectorSummary" aria-label="圈速或赛段成绩" hidden></div><div class="stat">最高时速<b id="maxSpeed"></b></div><div class="stat">刹车喷射<b id="sprayTotal"></b></div>
+ <div class="stat" id="jetRow" hidden>二段喷射<b id="jetTotal"></b></div>
+ <div class="stat">闪避 / 跃车 / 翻滚<b id="moveTotal"></b></div>
+ <div class="stat" id="landingRow" hidden>落地喷射<b id="landingTotal"></b></div>
+ <div class="stat" id="bridgeRow" hidden>断桥<b id="bridgeTotal"></b></div>
+ <div class="stat" id="shortcutRow" hidden>近道<b id="shortcutTotal"></b></div>
+ <div class="stat" id="vaultRow" hidden>飞越车辆<b id="vaultTotal"></b></div>
+ <div class="stat" id="nearRow">贴身超车<b id="nearMissTotal">0 次</b></div><div class="stat" id="chainRow" hidden>最长无碰撞连超<b id="chainTotal">0 辆</b></div><div class="stat" id="driftTimeRow">刹车滑移时长<b id="driftTimeTotal">0.0 秒</b></div><div class="stat" id="xpRow" hidden>车手经验<small id="dailyBonusTag" hidden></small><b id="xpGain">+0 XP</b></div><div id="levelGain" hidden></div><div id="unlockGain" hidden></div></div>
+ <button class="primary" id="again">再来一局<svg class="icon"><use href="#reset"/></svg></button><div class="row"><button class="secondary back"><svg class="icon"><use href="#house"/></svg>主菜单</button></div></section>
 </div>
 <div id="gpuAlert" role="alertdialog" aria-labelledby="gpuTitle" hidden><section class="box">
  <div class="kicker">SUNSET RUSH · 3D</div><h2 id="gpuTitle">超清场景未载入</h2>

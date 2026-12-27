@@ -1,5 +1,6 @@
 node_modules/
 backups/
+/废弃文件/
 *.log
 .DS_Store
 Thumbs.db

@@ -18,8 +18,9 @@ function checkMesh(g){
 for(const m of info.meshes)checkMesh(m.g);for(let i=0;i<12;i++)checkMesh(info.buildingGeo(i));
 for(const g of [info.near,info.far]){checkMesh(g);g.computeBoundingBox();assert(Math.abs(g.boundingBox.min.y)<.0001)}
 assert(info.far.index.count*10<info.near.index.count);
-const sides=[[0,1],[1,0],[0,0],[0,0],[0,0],[1,0],[0,0],[0,1],[1,0],[0,0],[0,0],[1,1],[0,0]];
+const sides=[[0,1],[1,0],[0,0],[0,0],[0,0],[1,0],[0,0],[0,1],[1,0],[0,0],[0,0],[1,1],[0,0],[1,0]];
 for(const [i,r] of info.tracks.entries()){
+ if(r.theme==='starport')continue; // Dedicated 3D street mesh in starport.js.
  const {lots,data,n}=info.streetPlan(r);assert.equal(n,4096);
  for(const [k,row] of lots.entries()){
   assert.equal(!!row.length,!!sides[i][k],r.name+' building side');

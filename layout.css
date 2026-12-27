@@ -4,16 +4,49 @@
 #game #controls{display:block;inset:0;width:100%;height:100%;pointer-events:none}
 #game #controls .cluster{position:static;display:contents}
 #game #controls .pedal,#game #joystick{position:absolute;right:auto;bottom:auto;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none}
-#game #controls .pedal{z-index:2;border-radius:27%;gap:2px}
-#game #controls .pedal.pressed{transform:translate(-50%,-50%) scale(.96)}
-#controls [data-action=forward]{color:#bcffe2;border-color:#7affcb;background:linear-gradient(160deg,#136756de,#123341e8);box-shadow:inset 0 1px #dfffee3d,0 3px 12px #08182b85}
-#controls [data-action=forward].pressed{color:#082936;background:#79ffce;border-color:#d2ffdb}
-#controls [data-action=forward] .icon{width:41%;height:41%;stroke-width:2.5}
+/* Each thumb action keeps its hit area when the glyph or charge changes. */
+#game #controls .pedal{
+ --accent:#65fff3;--tint:#026073;z-index:2;border-radius:50%;gap:1%;
+ color:#f8ffff;background:radial-gradient(ellipse at 45% 15%,var(--tint),#09132cf0 77%);
+ border:1px solid #ddfaff91;box-shadow:0 4px 14px #080a22a1,inset 0 1px 8px #94edff70;
+ text-shadow:0 2px 4px #020920;transition:transform 90ms ease-out,box-shadow .16s,color .12s;
+}
+#game #controls .brakePedal{--accent:#ff9d83;--tint:#822e3d}
+#game .jetButton #controls .accelerator{--accent:#50eeff;--tint:#075bb0}
+#game #hud:is(.canDrift,.drifting) .brakePedal{--accent:#ffd464;--tint:#995018}
+#game #hud.deepSlide .brakePedal{--accent:#ff89ed;--tint:#8f206d}
+#game #controls .pedal.pressed{transform:translate(-50%,-50%) scale(.93);box-shadow:0 0 12px var(--accent),inset 0 0 16px var(--tint)}
+#game #controls .pedal .icon{width:42%;height:42%;color:var(--accent);stroke-width:2.5;filter:drop-shadow(0 1px 3px #010b24aa)}
+#game #controls .accelerator .normal{stroke-width:3.7}
+#game #controls .pedalRing{position:absolute;inset:1.5%;width:97%;height:97%;transform:rotate(-90deg);fill:none;stroke:var(--accent);stroke-width:4}
+.pedalRing .rim{opacity:.3;stroke-width:3}
+.pedalRing .ticks{stroke:#06152d;stroke-width:3}
+#nitroArc,#slideArc{stroke-dasharray:100;stroke-dashoffset:100}
+#hud:not(.jetButton) .accelerator .rim,.canDrift .brakePedal .rim{opacity:.86}
+#controls .alternate,#hud.jetButton .accelerator .normal,#hud:not(.jetButton) .accelerator .pedalRing :not(.rim),
+#hud:is(.drifting,.canDrift) .brakePedal .normal,#hud.nitro .ticks{display:none}
+#hud.jetButton .accelerator .alternate,#hud:is(.drifting,.canDrift) .brakePedal .alternate{display:block}
+#game #hud.nitro .accelerator,#game #hud.charged .brakePedal{box-shadow:0 0 16px var(--accent),inset 0 0 19px var(--tint)}
+#game #hud.nitroWindow .accelerator{--accent:#ffda76;--tint:#ffbd4655}
+#game #hud.nitroHigh .accelerator{--accent:#f5a5ff;--tint:#c63deb58}
+#hud.nitroWindow #driveStatus{color:#ffe28c}
+#hud.nitroHigh #driveStatus{color:#f5a5ff}
+#hud.nitroWindow #bar kbd{background:#ffe28c;box-shadow:0 0 12px #ffbc5090}
+#hud.nitroHigh #charge{background:linear-gradient(90deg,#ab5aff,#ffc5f5)}
+#nitroTiming{position:absolute;inset:-2px 0;z-index:1;box-shadow:0 0 0 1px #d5f4ff99,0 2px 8px #0a102bcc}
+#timingNeedle{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:white;box-shadow:0 0 0 1.5px #11152c}
+#hud.precision #driveStatus{color:#ffd1ff;text-shadow:0 0 10px #cf4fff}
+#hud.precision #bar kbd{color:#241336;background:#ffcbff;box-shadow:0 0 12px #da71ff}
+#game #hud.precision .accelerator{--accent:#ffd0ff;--tint:#b620cc99}
+#hud.precision #charge{background:linear-gradient(90deg,#ff62f2,#fff4ff)}
+#game #hud.lowCharge.jetButton:not(.nitro) .accelerator{--accent:#b4c7de;--tint:#263459}
+#game #hud.drifting .brakePedal .alternate{transform:rotate(-12deg)}
+#game.desktop #controls,#game.desktop .touchOnly,#game.desktop #settings #guardToggle,#game.desktop #settings #layoutOpen{display:none}
+#game.desktop #settings .driveLinks{grid-template-columns:1fr}
 #game #stickPad{inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #game:not([data-state=layout]) #stickPad:before{content:'';position:absolute;pointer-events:auto;inset:0 50% 0 0}
 #game:not([data-state=layout]) #stickPad.rightHand:before{inset:0 0 0 50%}
 #game #hud .top{z-index:3}
-#joystick.highStick #moveHint{display:none}
 #game #hud #driftMeter{left:50%;right:auto;bottom:calc(var(--bt) + clamp(48px,calc(12 * var(--u)),88px));margin:0;transform:translateX(-50%);text-align:center}
 /* In the editor, dim the road once, then draw the real controls above it. */
 #game[data-state=layout] #veil{background:linear-gradient(#080b2491,#0a10285c 48%,#060c25a8)}
